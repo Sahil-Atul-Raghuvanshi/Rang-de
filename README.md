@@ -9,7 +9,9 @@ You need [Node.js](https://nodejs.org). Nothing else has to be installed.
 - `stop.bat` stops it
 
 ## Publish it
-Upload the contents of `public/` as a static site. There is no build step or backend. Without `assets/default_gallery_paintings/` it is about 95 MB, and the largest file is 44 MB. The camera needs an `https://` address.
+On Coditas Lab: `lab.yml` tells the lab how to run the app. On https://lab.coditas.net choose New app and pick this repo.
+
+Anywhere else: Upload the contents of `public/` as a static site. There is no build step or backend. Without `assets/default_gallery_paintings/` it is about 95 MB, and the largest file is 44 MB. The camera needs an `https://` address.
 
 ## Saving
 When the last step is done, the painting moves into a frame on the easel, with a title you can change and a slider to compare it with the original.

@@ -1,0 +1,12 @@
+# How Coditas Lab runs this app: https://rang-de.coditas.net
+version: 1
+name: rang-de
+runtime: node22
+size: small
+build:
+  install: node --version   # there are no packages to install
+services:
+  web:
+    start: node server/serve.js
+    port: 3000
+    healthcheck: /
