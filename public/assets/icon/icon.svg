@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Rang De</title>
+  <defs>
+    <path id="stem" d="M178 138V374"/>
+    <path id="bowl" d="M178 138H268a66 66 0 0 1 0 132H178M262 270L346 374"/>
+    <mask id="mix" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><use href="#stem" fill="none" stroke="#fff" stroke-width="80" stroke-linecap="round"/></mask>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#fff6e3"/>
+  <g transform="translate(256 256) scale(1.22) translate(-262 -256)" fill="none" stroke-width="80" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#stem" stroke="#f0532d"/>
+    <use href="#bowl" stroke="#1f6fd1"/>
+    <g mask="url(#mix)"><use href="#bowl" stroke="#161a2b"/></g>
+  </g>
+</svg>

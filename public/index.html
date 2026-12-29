@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rang De: watch your photo become a painting</title>
+<meta name="description" content="Upload a photo and watch it become a painting in ten styles, one step at a time.">
+<link rel="icon" href="assets/icon/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-state="empty">
+
+<header>
+  <h1><i aria-hidden="true"></i>Rang De</h1>
+  <div class="tools work">
+    <button class="btn" id="home" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg><span>Gallery</span></button>
+    <button class="btn round" id="sound" type="button"><svg class="ic hold" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.500l4.500 4v-13l-4.500 4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.500l4.500 4v-13l-4.500 4zM16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button class="btn" id="new" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14"/></svg><span>New photo</span></button>
+    <button class="btn ink" id="save" type="button" aria-haspopup="dialog"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v11M7.500 11.500 12 16l4.500-4.500M5 19.500h14"/></svg><span>Save</span></button>
+  </div>
+  <div class="tools own">
+    <span class="small">Your photos stay on this device</span>
+    <button class="btn" id="snap" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a photo</span></button>
+    <button class="btn ink" id="upload" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14"/></svg><span>Upload a photo</span></button>
+  </div>
+</header>
+
+<section id="salon" aria-label="Gallery" aria-roledescription="carousel">
+  <div id="about">
+    <h2 id="gName"></h2>
+    <p id="gParts"></p>
+    <div class="row">
+      <button class="btn main big" id="gPaint" type="button"><span>Paint this</span></button>
+    </div>
+  </div>
+  <div id="art" class="stand">
+    <svg class="easel" viewBox="0 0 100 130" aria-hidden="true"><defs><linearGradient id="wood" x1="0" x2="1"><stop stop-color="#6e4429"/><stop offset=".45" stop-color="#523019"/><stop offset="1" stop-color="#351d0e"/></linearGradient><linearGradient id="woodB" x1="0" x2="1"><stop stop-color="#40240f"/><stop offset="1" stop-color="#2a1609"/></linearGradient></defs>
+      <ellipse cx="50" cy="127" rx="46" ry="2.500" fill="#161a2b" opacity=".13"/>
+      <path d="M48.500 14h3l1.500 108h-6z" fill="url(#woodB)"/>
+      <path d="M43.500 6h4.500L17 127.500h-5.500zM52 6h4.500L88.500 127.500H83z" fill="url(#wood)"/>
+      <path d="M25 113h50v3.600H25z" fill="url(#woodB)"/><path d="M47.600 1h4.800v112h-4.800z" fill="url(#wood)"/><path d="M41 5h18v5H41z" fill="url(#wood)"/><circle cx="50" cy="7.500" r="1.100" fill="#c9a26a"/></svg>
+    <span class="ledge" aria-hidden="true"></span>
+  </div>
+  <div id="rail">
+    <button class="btn round" id="gPause" type="button"><svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.500-6.500z" fill="currentColor"/></svg><svg class="ic hold" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 6v12M15.500 6v12"/></svg></button>
+    <button class="btn round" id="gPrev" type="button" aria-label="Previous painting"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg></button>
+    <div id="thumbs"></div>
+    <button class="btn round" id="gNext" type="button" aria-label="Next painting"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 6 6 6-6 6"/></svg></button>
+  </div>
+</section>
+
+<main>
+  <section id="stage" aria-label="Canvas">
+    <div id="frame">
+      <canvas id="paint" width="1200" height="800" role="img" aria-label="Your painting"></canvas>
+      <img id="peek" alt="Your photo" hidden>
+      <svg id="brush" viewBox="0 0 40 160" aria-hidden="true"></svg>
+      <div id="busy" role="status" hidden><i></i><i></i><i></i><p id="busyText"></p></div>
+    </div>
+  </section>
+
+  <div id="styles" role="group" aria-label="Painting style"></div>
+
+  <aside id="panel" aria-label="Current step">
+    <details id="stepsMenu" class="drop">
+      <summary><span id="count"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.500 9.500 5.500 5.500 5.500-5.500"/></svg></summary>
+      <nav class="sheet" aria-label="Painting steps"><p id="order"></p><ol id="steps"></ol></nav>
+    </details>
+    <div id="lesson">
+      <input id="name" aria-label="Name of this step" title="Click to rename" maxlength="28" spellcheck="false">
+      <p id="tip" aria-live="polite"></p>
+      <details id="recipe" open>
+        <summary><span id="mixHead">Colours and brush</span><span id="dots" aria-hidden="true"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.500 9.500 5.500 5.500 5.500-5.500"/></svg></summary>
+        <p id="tool"></p><ul id="mixes"></ul><p class="small" id="note"></p>
+      </details>
+    </div>
+    <button class="btn" id="workSheet" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></svg><span>Paint it yourself</span></button>
+    <div id="controls">
+      <button class="btn round" id="back" type="button" aria-label="Back"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg></button>
+      <button class="btn main" id="play" type="button"><svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.500-6.500z" fill="currentColor"/></svg><svg class="ic hold" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 6v12M15.500 6v12"/></svg><span>Pause</span></button>
+      <button class="btn round" id="next" type="button" aria-label="Next"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 6 6 6-6 6"/></svg></button>
+      <details id="more" class="drop up">
+        <summary class="btn round" aria-label="More options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></summary>
+        <div class="sheet">
+          <label>Speed <input id="speed" type="range" min="0" max="4" step="1" value="2" aria-label="Painting speed"></label>
+          <label>Stop after each step <input id="wait" type="checkbox"></label>
+          <button class="btn" id="look" type="button" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>See original</span></button>
+        </div>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<section id="finale" aria-label="Your finished painting" tabindex="-1">
+  <div id="finSide">
+    <div id="card">
+      <input id="finTitle" aria-label="Title of your painting" title="Click to rename" maxlength="40" spellcheck="false">
+      <p id="finStyle"></p><p class="small" id="finMade"></p>
+    </div>
+    <p id="finHint">Drag across the picture to compare it with the original.</p>
+    <div class="row">
+      <button class="btn main big" id="finSheet" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></svg><span>Paint it yourself</span></button>
+      <button class="btn big" id="finBack" type="button"><span>Try another style</span></button>
+    </div>
+  </div>
+  <div id="finArt" class="stand">
+    <span class="ledge" aria-hidden="true"></span>
+    <div id="hung"><div id="compare">
+      <canvas id="finAfter" role="img" aria-label="Your finished painting"></canvas><img id="finBefore" alt="The original" draggable="false">
+      <input id="cut" type="range" min="0" max="100" value="0" aria-label="Show the original"><span id="grip" aria-hidden="true"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg></span>
+    </div></div>
+  </div>
+</section>
+
+<dialog id="source" aria-label="New photo"><div class="card"><h2>New photo</h2><div class="row"><button class="btn big" id="snap2" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a photo</span></button><button class="btn ink big" id="upload2" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14"/></svg><span>Upload a photo</span></button></div></div></dialog>
+<dialog id="saver" aria-label="Save your painting"><div class="card">
+  <h2>Save your painting</h2>
+  <div id="saveOptions">
+    <button class="btn big wide" id="savePicture" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v11M7.500 11.500 12 16l4.500-4.500M5 19.500h14"/></svg><span>Save as a picture</span></button>
+    <button class="btn big wide" id="saveSheet" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></svg><span>Print a paint-along sheet</span></button>
+    <h3>Video of it being painted</h3>
+    <p class="small">From blank page to last highlight, with the brush at work.</p>
+    <div class="row lengths"><button class="btn big" data-film="20" type="button">20 seconds</button><button class="btn big" data-film="30" type="button">30 seconds</button><button class="btn big" data-film="60" type="button">1 minute</button></div>
+    <label class="tick"><input id="filmSound" type="checkbox"> Include the sound of painting</label>
+  </div>
+  <div id="filming" hidden><progress id="filmBar" max="1" value="0" aria-label="Video progress"></progress><p id="filmText" role="status"></p><button class="btn" id="filmStop" type="button">Cancel</button></div>
+</div></dialog>
+<dialog id="camera" aria-label="Take a photo"><div class="card">
+  <div id="camView"><video id="camVideo" playsinline muted></video><canvas id="camShot" hidden></canvas><p id="camText" role="status"></p><b id="camCount" hidden></b></div>
+  <div class="row"><button class="btn" id="camClose" type="button">Close</button><button class="btn main" id="camSnap" type="button">Take photo</button><button class="btn" id="camFlip" type="button" hidden>Switch camera</button><button class="btn" id="camRetake" type="button" hidden>Retake</button><button class="btn main" id="camUse" type="button" hidden>Paint this</button></div>
+</div></dialog>
+<div id="toast" role="alert" hidden></div>
+<div id="sheet"></div>
+<input id="file" type="file" accept="image/*" hidden>
+
+<script src="vendor/mp4-muxer.js"></script>
+<script src="js/vision.js"></script>
+<script src="js/painter.js"></script>
+<script src="js/palette.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/finale.js"></script>
+<script src="js/gallery.js"></script>
+<script src="js/video.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

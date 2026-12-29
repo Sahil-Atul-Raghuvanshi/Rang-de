@@ -1,0 +1,834 @@
+[
+ {
+  "focus": 0,
+  "order": [],
+  "id": "starry",
+  "title": "Starry Night Village in Impasto",
+  "name": "Starry Night Village",
+  "w": 1402,
+  "h": 1122,
+  "steps": [
+   {
+    "name": "Swirling sky",
+    "kind": "sky",
+    "tip": "Follow the big spiral. Place light and dark blue strokes side by side."
+   },
+   {
+    "name": "Stars",
+    "kind": "object",
+    "tip": "Circles of short yellow strokes around a white centre."
+   },
+   {
+    "name": "Crescent moon",
+    "kind": "object",
+    "tip": "Deep yellow moon, with rings of pale yellow around it."
+   },
+   {
+    "name": "Blue hills",
+    "kind": "mountain",
+    "tip": "Rolling strokes that follow the slope."
+   },
+   {
+    "name": "Village",
+    "kind": "building",
+    "tip": "Simple boxes with dark outlines. Dot in the yellow windows."
+   },
+   {
+    "name": "Cypress tree",
+    "kind": "tree",
+    "tip": "Long flame-like strokes from the ground up, in dark green and brown."
+   }
+  ],
+  "tint": [
+   "#bcd3ff",
+   "#ffe9a8",
+   "#1f4fa8"
+  ]
+ },
+ {
+  "focus": 6,
+  "order": [
+   "Face",
+   "Blue turban",
+   "Yellow scarf",
+   "Pearl earring",
+   "White collar",
+   "Golden jacket",
+   "Dark background"
+  ],
+  "id": "pearl",
+  "title": "Girl with a Pearl Earring in Blue and Gold",
+  "name": "Pearl Earring",
+  "w": 1145,
+  "h": 1374,
+  "steps": [
+   {
+    "name": "Dark background",
+    "kind": "wall",
+    "tip": "Cover it with a deep brown-black. The dark makes the face glow."
+   },
+   {
+    "name": "Golden jacket",
+    "kind": "person",
+    "tip": "Block in ochre, then brown shadows along the folds."
+   },
+   {
+    "name": "White collar",
+    "kind": "object",
+    "tip": "One curved stroke of warm white, greyer on the shaded side."
+   },
+   {
+    "name": "Face",
+    "kind": "person",
+    "tip": "Blend light to shadow very softly. There are no hard lines around the nose."
+   },
+   {
+    "name": "Yellow scarf",
+    "kind": "object",
+    "tip": "Long downward strokes, with brown in the folds."
+   },
+   {
+    "name": "Blue turban",
+    "kind": "object",
+    "tip": "Ultramarine with white for the lit side, and pure dark blue for the folds."
+   },
+   {
+    "name": "Pearl earring",
+    "kind": "object",
+    "tip": "A grey drop. Save its bright spot for the very end."
+   }
+  ],
+  "tint": [
+   "#c4d6ff",
+   "#ffe2ad",
+   "#2b5bb0"
+  ]
+ },
+ {
+  "focus": 0,
+  "order": [],
+  "id": "wave",
+  "title": "Hokusai’s Great Wave Ukiyo-e Print",
+  "name": "Great Wave",
+  "w": 1536,
+  "h": 1024,
+  "steps": [
+   {
+    "name": "Pale sky",
+    "kind": "sky",
+    "tip": "Lay a flat, warm beige. Darken it to grey near the horizon."
+   },
+   {
+    "name": "Mount Fuji",
+    "kind": "mountain",
+    "tip": "A small triangle: dark blue base, white peak."
+   },
+   {
+    "name": "Far waves",
+    "kind": "sea",
+    "tip": "Flat blue shapes with clean white edges."
+   },
+   {
+    "name": "Great wave",
+    "kind": "sea",
+    "tip": "Follow the curve from the base up to the claw. Leave the foam as bare paper."
+   },
+   {
+    "name": "Front wave",
+    "kind": "sea",
+    "tip": "Curved stripes in two blues, with a white crest."
+   },
+   {
+    "name": "Boats",
+    "kind": "object",
+    "tip": "Long, thin, pale brown shapes tucked into the water."
+   },
+   {
+    "name": "Seal and signature",
+    "kind": "object",
+    "tip": "Paint the frame, then add the writing with your thinnest line."
+   }
+  ],
+  "tint": [
+   "#b9dcf0",
+   "#ffe3c2",
+   "#1d4f7c"
+  ]
+ },
+ {
+  "focus": 4,
+  "order": [
+   "Face and neck",
+   "Hair",
+   "Folded hands",
+   "Dark dress",
+   "Distant landscape",
+   "Hazy sky"
+  ],
+  "id": "portrait",
+  "title": "Renaissance Portrait in a Misty Landscape",
+  "name": "Renaissance Portrait",
+  "w": 1024,
+  "h": 1536,
+  "steps": [
+   {
+    "name": "Hazy sky",
+    "kind": "sky",
+    "tip": "Thin, greenish yellow. Let it fade towards the hills."
+   },
+   {
+    "name": "Distant landscape",
+    "kind": "mountain",
+    "tip": "Blue-green rocks far away, warmer brown paths closer."
+   },
+   {
+    "name": "Dark dress",
+    "kind": "person",
+    "tip": "Deep brown-green. Show the folds with only slightly lighter lines."
+   },
+   {
+    "name": "Hair",
+    "kind": "person",
+    "tip": "Long downward strokes, thin and see-through at the edges."
+   },
+   {
+    "name": "Face and neck",
+    "kind": "person",
+    "tip": "Many thin layers. Soften the corners of the eyes and mouth."
+   },
+   {
+    "name": "Folded hands",
+    "kind": "person",
+    "tip": "Light on the knuckles, soft shadow between the fingers."
+   }
+  ],
+  "tint": [
+   "#d7e3b5",
+   "#f5d9a6",
+   "#6d5a1e"
+  ]
+ },
+ {
+  "focus": 3,
+  "order": [
+   "Front flowers",
+   "Back flowers",
+   "Leaves and stems",
+   "Vase",
+   "Table",
+   "Yellow wall"
+  ],
+  "id": "sunflowers",
+  "title": "Impasto Sunflower Bouquet in Earthenware Vase",
+  "name": "Sunflowers",
+  "w": 1122,
+  "h": 1402,
+  "steps": [
+   {
+    "name": "Yellow wall",
+    "kind": "wall",
+    "tip": "Short, thick strokes of pale yellow in every direction."
+   },
+   {
+    "name": "Table",
+    "kind": "furniture",
+    "tip": "A deeper yellow, with level strokes and one dark line behind it."
+   },
+   {
+    "name": "Vase",
+    "kind": "object",
+    "tip": "Ochre on top and cream below. Curve the strokes around the shape."
+   },
+   {
+    "name": "Leaves and stems",
+    "kind": "tree",
+    "tip": "Dark green first, then a lighter green along one edge."
+   },
+   {
+    "name": "Back flowers",
+    "kind": "flower",
+    "tip": "Start each petal at the tip and pull towards the centre."
+   },
+   {
+    "name": "Front flowers",
+    "kind": "flower",
+    "tip": "Make these the boldest of all. Put the dark centres in before the last petals."
+   }
+  ],
+  "tint": [
+   "#ffe08a",
+   "#ffc59a",
+   "#a94d08"
+  ]
+ },
+ {
+  "focus": 1,
+  "order": [
+   "Screaming figure",
+   "Bridge",
+   "Two distant figures",
+   "Fjord and shore",
+   "Burning sky"
+  ],
+  "id": "scream",
+  "title": "Expressionist Scream Over the Fjord",
+  "name": "Scream over the Fjord",
+  "w": 1122,
+  "h": 1402,
+  "steps": [
+   {
+    "name": "Burning sky",
+    "kind": "sky",
+    "tip": "Lay long wavy bands of red, orange and pale yellow. Let them ripple like water."
+   },
+   {
+    "name": "Fjord and shore",
+    "kind": "water",
+    "tip": "Curve the dark blue strokes around the pale yellow bay."
+   },
+   {
+    "name": "Bridge",
+    "kind": "road",
+    "tip": "Pull straight, fast lines towards the far left. They must all aim at one point."
+   },
+   {
+    "name": "Two distant figures",
+    "kind": "person",
+    "tip": "Two thin dark shapes are enough. Add no faces."
+   },
+   {
+    "name": "Screaming figure",
+    "kind": "person",
+    "tip": "Paint the pale head first, then the dark body as one bending shape."
+   }
+  ],
+  "tint": [
+   "#ffc2a3",
+   "#bcd0e0",
+   "#b83610"
+  ]
+ },
+ {
+  "focus": 1,
+  "order": [
+   "Wanderer",
+   "Rocky peak",
+   "Dark crags",
+   "Sea of fog",
+   "Far mountains",
+   "Cloudy sky"
+  ],
+  "id": "wanderer",
+  "title": "Wanderer Above the Misty Valley",
+  "name": "Misty Valley Wanderer",
+  "w": 1122,
+  "h": 1402,
+  "steps": [
+   {
+    "name": "Cloudy sky",
+    "kind": "sky",
+    "tip": "Grey-blue above, pale pink near the horizon. Blend gently."
+   },
+   {
+    "name": "Far mountains",
+    "kind": "mountain",
+    "tip": "One pale blue tone, slightly darker at the top edge."
+   },
+   {
+    "name": "Sea of fog",
+    "kind": "cloud",
+    "tip": "Drag almost-dry white across the grey. Lose the edges."
+   },
+   {
+    "name": "Dark crags",
+    "kind": "rock",
+    "tip": "Let the lower edges melt into the fog."
+   },
+   {
+    "name": "Rocky peak",
+    "kind": "rock",
+    "tip": "Dark brown, with firm slanted strokes and a few light edges."
+   },
+   {
+    "name": "Wanderer",
+    "kind": "person",
+    "tip": "A dark green coat against the pale fog. Paint the hair with small ochre strokes."
+   }
+  ],
+  "tint": [
+   "#c5d6e6",
+   "#e8dfe6",
+   "#3f5f7d"
+  ]
+ },
+ {
+  "focus": 3,
+  "order": [
+   "Faces and hands",
+   "Hair",
+   "Golden robes",
+   "Flower meadow",
+   "Golden background"
+  ],
+  "id": "embrace",
+  "title": "Gilded Embrace in the Flower Meadow",
+  "name": "Gilded Embrace",
+  "w": 1254,
+  "h": 1254,
+  "steps": [
+   {
+    "name": "Golden background",
+    "kind": "wall",
+    "tip": "Dab ochre, gold and brown. Leave it flat, with no shadows."
+   },
+   {
+    "name": "Flower meadow",
+    "kind": "flower",
+    "tip": "Dot small flowers over dark green. Mix the sizes."
+   },
+   {
+    "name": "Golden robes",
+    "kind": "object",
+    "tip": "Fill one large shape with gold, then add blocks to his side and circles to hers."
+   },
+   {
+    "name": "Faces and hands",
+    "kind": "person",
+    "tip": "Use soft, smooth skin tones. They are the only blended part."
+   },
+   {
+    "name": "Hair",
+    "kind": "person",
+    "tip": "Paint the dark curls first, then place tiny flowers on top."
+   }
+  ],
+  "tint": [
+   "#ffe08f",
+   "#dcc6f0",
+   "#86560a"
+  ]
+ },
+ {
+  "focus": 0,
+  "order": [],
+  "id": "lilies",
+  "title": "Impressionist Water Lily Pond",
+  "name": "Water Lily Pond",
+  "w": 1254,
+  "h": 1254,
+  "steps": [
+   {
+    "name": "Water",
+    "kind": "water",
+    "tip": "Blend blue, lilac and green with loose level strokes."
+   },
+   {
+    "name": "Willow branches",
+    "kind": "tree",
+    "tip": "Long, hanging strokes from the top. Vary the greens."
+   },
+   {
+    "name": "Far lily pads",
+    "kind": "tree",
+    "tip": "Thin, flat ovals. The further away, the thinner they are."
+   },
+   {
+    "name": "Near lily pads",
+    "kind": "tree",
+    "tip": "Wide ovals of pale green with a darker lower edge."
+   },
+   {
+    "name": "Lily flowers",
+    "kind": "flower",
+    "tip": "Pointed pink and white petals, opening from a yellow heart."
+   }
+  ],
+  "tint": [
+   "#c9ccff",
+   "#ffd0e2",
+   "#5054ab"
+  ]
+ },
+ {
+  "focus": 2,
+  "order": [
+   "Milkmaid",
+   "Jug and milk",
+   "Bread and basket",
+   "Table and cloth",
+   "Foot warmer",
+   "Hanging baskets",
+   "Window",
+   "Floor",
+   "Plaster wall"
+  ],
+  "id": "milkmaid",
+  "title": "Vermeer-Inspired Milkmaid Pouring Milk",
+  "name": "The Milkmaid",
+  "w": 1182,
+  "h": 1330,
+  "steps": [
+   {
+    "name": "Plaster wall",
+    "kind": "wall",
+    "tip": "Warm white, greyer near the window. Add a few small marks."
+   },
+   {
+    "name": "Window",
+    "kind": "building",
+    "tip": "Cool grey light through thin dark bars."
+   },
+   {
+    "name": "Floor",
+    "kind": "floor",
+    "tip": "Red-brown, with a row of small tiles along the wall."
+   },
+   {
+    "name": "Hanging baskets",
+    "kind": "object",
+    "tip": "Criss-cross strokes for the weave, and a gleam on the brass."
+   },
+   {
+    "name": "Foot warmer",
+    "kind": "object",
+    "tip": "A simple wooden box with dark holes."
+   },
+   {
+    "name": "Milkmaid",
+    "kind": "person",
+    "tip": "Yellow bodice, blue apron, red skirt. Keep the light on the left."
+   },
+   {
+    "name": "Table and cloth",
+    "kind": "furniture",
+    "tip": "Dark green cloth, with a bright blue fold hanging down."
+   },
+   {
+    "name": "Bread and basket",
+    "kind": "object",
+    "tip": "Build the crust from small dots of cream and brown."
+   },
+   {
+    "name": "Jug and milk",
+    "kind": "object",
+    "tip": "Terracotta jug, with one thin white line of milk."
+   }
+  ],
+  "tint": [
+   "#f7e3a8",
+   "#bcd2f5",
+   "#2c56a0"
+  ]
+ },
+ {
+  "focus": 0,
+  "order": [],
+  "id": "cafe",
+  "title": "Starry Night Café Terrace",
+  "name": "Café Terrace",
+  "w": 1122,
+  "h": 1402,
+  "steps": [
+   {
+    "name": "Night sky",
+    "kind": "sky",
+    "tip": "Deep blue strokes, turning around where the stars will be."
+   },
+   {
+    "name": "Stars",
+    "kind": "object",
+    "tip": "A pale yellow dot with a ring of short strokes."
+   },
+   {
+    "name": "Dark houses",
+    "kind": "building",
+    "tip": "Almost black, with a few warm windows."
+   },
+   {
+    "name": "Tree",
+    "kind": "tree",
+    "tip": "Short, sharp dabs of dark and bright green."
+   },
+   {
+    "name": "Cobbled street",
+    "kind": "road",
+    "tip": "Small curved dabs of blue, lilac and yellow, larger near you."
+   },
+   {
+    "name": "Café wall",
+    "kind": "building",
+    "tip": "Strong yellow and orange, with upright strokes."
+   },
+   {
+    "name": "Yellow awning",
+    "kind": "object",
+    "tip": "Bright yellow slanted strokes, with a darker lower edge."
+   },
+   {
+    "name": "Terrace floor",
+    "kind": "floor",
+    "tip": "Warm orange boards that point into the distance."
+   },
+   {
+    "name": "Tables and chairs",
+    "kind": "furniture",
+    "tip": "White ovals first, then thin dark legs."
+   },
+   {
+    "name": "People",
+    "kind": "person",
+    "tip": "Tiny upright strokes. One spot of light is enough for a face."
+   },
+   {
+    "name": "Lantern",
+    "kind": "object",
+    "tip": "A glowing yellow box in a thin dark frame."
+   },
+   {
+    "name": "Flower tub",
+    "kind": "flower",
+    "tip": "Dab pink over green, with a blue tub below."
+   }
+  ],
+  "tint": [
+   "#ffe27a",
+   "#b5ccf5",
+   "#1d4c8c"
+  ]
+ },
+ {
+  "focus": 0,
+  "order": [],
+  "id": "harbour",
+  "title": "Misty Impressionist Harbor at Dawn",
+  "name": "Harbour at Dawn",
+  "w": 1402,
+  "h": 1122,
+  "steps": [
+   {
+    "name": "Misty sky",
+    "kind": "sky",
+    "tip": "Thin grey-blue, with loose orange strokes slanting across."
+   },
+   {
+    "name": "Harbour water",
+    "kind": "sea",
+    "tip": "Grey-green, with short level dashes that grow towards you."
+   },
+   {
+    "name": "Ships and chimneys",
+    "kind": "building",
+    "tip": "One pale blue tone, just darker than the mist."
+   },
+   {
+    "name": "Orange sun",
+    "kind": "object",
+    "tip": "A single flat disc of pure orange."
+   },
+   {
+    "name": "Sun on the water",
+    "kind": "water",
+    "tip": "Short orange dashes straight below the sun."
+   },
+   {
+    "name": "Rowing boats",
+    "kind": "object",
+    "tip": "Dark blue shapes, painted in a few strokes."
+   }
+  ],
+  "tint": [
+   "#b3dbe0",
+   "#ffcdb0",
+   "#b4401b"
+  ]
+ },
+ {
+  "focus": 4,
+  "order": [
+   "Couple with a parasol",
+   "Resting group",
+   "People strolling",
+   "Dogs",
+   "Trees",
+   "Shady lawn",
+   "Sunny lawn",
+   "River and far bank"
+  ],
+  "id": "sunday",
+  "title": "Pointillist Sunday by the River",
+  "name": "Sunday by the River",
+  "w": 1536,
+  "h": 1024,
+  "steps": [
+   {
+    "name": "River and far bank",
+    "kind": "river",
+    "tip": "Fill it with tiny dots of blue, white and pale green."
+   },
+   {
+    "name": "Sunny lawn",
+    "kind": "grass",
+    "tip": "Dots of yellow and light green, close together."
+   },
+   {
+    "name": "Shady lawn",
+    "kind": "grass",
+    "tip": "Switch to dark green and blue dots. Keep the edge sharp."
+   },
+   {
+    "name": "Trees",
+    "kind": "tree",
+    "tip": "Dark trunks first, then dotted leaves above."
+   },
+   {
+    "name": "People strolling",
+    "kind": "person",
+    "tip": "Small upright shapes. Dot the light side and the dark side separately."
+   },
+   {
+    "name": "Resting group",
+    "kind": "person",
+    "tip": "Orange vest, dark hat and long, low shapes."
+   },
+   {
+    "name": "Couple with a parasol",
+    "kind": "person",
+    "tip": "The tallest shape. Build the purple dress from blue and red dots."
+   },
+   {
+    "name": "Dogs",
+    "kind": "animal",
+    "tip": "Solid dark shapes with a few light dots on the back."
+   }
+  ],
+  "tint": [
+   "#d5e8b0",
+   "#e3cdf0",
+   "#46682c"
+  ]
+ },
+ {
+  "focus": 2,
+  "order": [
+   "Old warship",
+   "Steam tug",
+   "Buoy",
+   "Still water",
+   "Setting sun",
+   "Glowing sky"
+  ],
+  "id": "warship",
+  "title": "Ghostly Warship at Sunset",
+  "name": "Ghostly Warship",
+  "w": 1448,
+  "h": 1086,
+  "steps": [
+   {
+    "name": "Glowing sky",
+    "kind": "sky",
+    "tip": "Start with yellow near the sun, then blend out to orange, grey and blue."
+   },
+   {
+    "name": "Still water",
+    "kind": "sea",
+    "tip": "Use level strokes. Repeat the sky colours, a little darker."
+   },
+   {
+    "name": "Setting sun",
+    "kind": "object",
+    "tip": "One small bright disc, with a soft glow around it and below it."
+   },
+   {
+    "name": "Old warship",
+    "kind": "object",
+    "tip": "Keep it pale, almost see-through. Draw the masts with a very thin line."
+   },
+   {
+    "name": "Steam tug",
+    "kind": "object",
+    "tip": "This is the darkest shape. Add the orange smoke with light, dry marks."
+   },
+   {
+    "name": "Buoy",
+    "kind": "object",
+    "tip": "A small dark shape with a soft reflection under it."
+   }
+  ],
+  "tint": [
+   "#ffcf9e",
+   "#c9d3ef",
+   "#a84a0d"
+  ]
+ },
+ {
+  "focus": 5,
+  "order": [
+   "Man in front",
+   "Woman with the dog",
+   "Seated friends",
+   "Man at the rail",
+   "Guests at the back",
+   "Bottles and fruit",
+   "White tablecloth",
+   "Striped awning",
+   "River and trees"
+  ],
+  "id": "luncheon",
+  "title": "Impressionist Riverside Luncheon with Dog",
+  "name": "Riverside Luncheon",
+  "w": 1448,
+  "h": 1086,
+  "steps": [
+   {
+    "name": "River and trees",
+    "kind": "tree",
+    "tip": "Loose dabs of green, blue and lilac. Keep it blurry."
+   },
+   {
+    "name": "Striped awning",
+    "kind": "object",
+    "tip": "Soft red and cream stripes that follow the slope."
+   },
+   {
+    "name": "Guests at the back",
+    "kind": "person",
+    "tip": "Hats and faces as simple patches of light and dark."
+   },
+   {
+    "name": "Man at the rail",
+    "kind": "person",
+    "tip": "Block in the white shirt with blue shadows, then the straw hat."
+   },
+   {
+    "name": "White tablecloth",
+    "kind": "furniture",
+    "tip": "White is never plain. Add blue, pink and cream to the folds."
+   },
+   {
+    "name": "Seated friends",
+    "kind": "person",
+    "tip": "Dark jackets first, then faces and hands."
+   },
+   {
+    "name": "Woman with the dog",
+    "kind": "person",
+    "tip": "Navy dress, red flowers on the hat, and a few quick strokes for the dog."
+   },
+   {
+    "name": "Man in front",
+    "kind": "person",
+    "tip": "The largest figure. Use broad strokes on the white vest."
+   },
+   {
+    "name": "Bottles and fruit",
+    "kind": "object",
+    "tip": "Dark glass shapes with one light line each."
+   }
+  ],
+  "tint": [
+   "#ffc6ad",
+   "#cbe3bf",
+   "#b03522"
+  ]
+ }
+]
