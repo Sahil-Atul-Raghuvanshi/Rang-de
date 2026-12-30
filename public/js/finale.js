@@ -12,7 +12,7 @@ const Finale = (() => {
   $('compare').onpointermove = e => { if ($('compare').hasPointerCapture(e.pointerId)) follow(e); };
   $('cut').oninput = e => { quiet(); cut(+e.target.value); };
   function show({ canvas, photo, title, style, steps }) {
-    const from = canvas.getBoundingClientRect(), after = $('finAfter'); after.width = canvas.width; after.height = canvas.height; after.getContext('2d').drawImage(canvas, 0, 0);
+    const from = $('window').getBoundingClientRect(), after = $('finAfter'); after.width = canvas.width; after.height = canvas.height; after.getContext('2d').drawImage(canvas, 0, 0);
     $('finBefore').src = photo; $('hung').style.setProperty('--ar', canvas.width / canvas.height); $('finTitle').value = title; $('finStyle').textContent = `Style: ${style}`;
     $('finMade').textContent = `${steps} steps, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
     quiet(); cut(0); document.body.dataset.state = 'done'; $('finale').focus({ preventScroll: true }); if (calm) return;

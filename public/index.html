@@ -58,10 +58,11 @@
 <main>
   <section id="stage" aria-label="Canvas">
     <div id="frame">
+      <div id="window"><div id="board">
       <canvas id="paint" width="1200" height="800" role="img" aria-label="Your painting"></canvas>
       <canvas id="wet" width="1200" height="800" aria-hidden="true"></canvas>
+      </div><canvas id="brush" aria-hidden="true"></canvas></div>
       <img id="peek" alt="Your photo" hidden>
-      <svg id="brush" viewBox="0 0 40 160" aria-hidden="true"></svg>
       <div id="busy" role="status" hidden><i></i><i></i><i></i><p id="busyText"></p></div>
     </div>
   </section>
@@ -75,7 +76,8 @@
     </details>
     <div id="lesson">
       <input id="name" aria-label="Name of this step" title="Click to rename" maxlength="28" spellcheck="false">
-      <p id="tip" aria-live="polite"></p>
+      <ol id="layers" aria-label="Layers of this area" hidden></ol><p id="layerTip" aria-live="polite" hidden></p>
+      <p id="tip"></p>
       <label id="funny" hidden>How funny <input type="range" min="0" max="100" step="5" value="50"></label>
       <details id="recipe" open>
         <summary><span id="mixHead">Colours and brush</span><span id="dots" aria-hidden="true"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.500 9.500 5.500 5.500 5.500-5.500"/></svg></summary>
@@ -90,8 +92,9 @@
       <details id="more" class="drop up">
         <summary class="btn round" aria-label="More options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></summary>
         <div class="sheet">
-          <label>Speed <input id="speed" type="range" min="0" max="4" step="1" value="2" aria-label="Painting speed"></label>
+          <label>Speed <input id="speed" type="range" min="0" max="4" step="1" value="0" aria-label="Painting speed"></label>
           <label>Stop after each step <input id="wait" type="checkbox"></label>
+          <label>Close-ups while painting <input id="closeups" type="checkbox"></label>
           <button class="btn" id="look" type="button" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>See original</span></button>
         </div>
       </details>
@@ -148,6 +151,11 @@
 <script src="js/caricature.js"></script>
 <script src="js/styles.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/skeleton.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hand.js"></script>
+<script src="js/shots.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/sheet.js"></script>

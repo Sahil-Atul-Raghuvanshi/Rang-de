@@ -29,6 +29,9 @@ const Sheet = (() => {
     const box = make('div', 'drawing'); box.style.width = w * k + 'mm'; box.innerHTML = `<svg viewBox="0 0 ${w} ${h}"><path class="inner" d="${draw(false)}"/><path class="edge" d="${draw(true)}"/><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}"/>${marks}</svg>`; return box;
   }
 
+  function layers(steps) { // the layers are the same for every area, so they are explained once
+    const all = steps.map(s => s.layers || []).sort((a, b) => b.length - a.length)[0]; return all?.length ? [make('p', '', 'Paint every area in layers:'), make('ul', 'layers', ...all.map(l => make('li', '', make('b', '', l.name + '. '), l.tip)))] : [];
+  }
   // steps: [{ name, tool, tip, mix, el }], where el is the id of the area it paints
   async function print({ title, style, photo, painting, steps, ...picture }) {
     const paint = style.mix === 'paint', buy = new Map(), numbers = {}; steps.forEach((s, i) => { if (s.el != null) numbers[s.el] = i + 1; for (const m of s.mix) for (const b of m.buy) if (!buy.has(b.name)) buy.set(b.name, b); });
@@ -39,8 +42,8 @@ const Sheet = (() => {
     const first = make('section', 'shop', make('h1', '', title), make('p', 'lead', `A paint-along sheet. Style: ${style.name}.`), make('div', 'pictures', ...(painting ? [figure(painting, 'What you are making')] : []), figure(photo, 'The original')),
       make('div', 'lists', make('div', '', ...colours), make('div', '', make('h2', '', 'Tools'), list(tools, 'kit'))));
     const second = make('section', 'trace' + (picture.w > picture.h ? ' wide' : ''), make('h2', '', 'Outline'), make('p', '', 'Copy or trace this. Each number is the step that paints the area.'), outline({ ...picture, numbers }));
-    const third = make('section', 'steps', make('h2', '', 'Steps'), ...(paint ? [make('p', '', 'Mixes are in parts and are a starting point. Paint brands vary, so test on scrap paper.')] : []),
-      make('ol', '', ...steps.map((s, i) => make('li', '', make('b', '', String(i + 1)), make('div', '', make('h3', '', s.name), make('p', 'tool', s.tool), make('p', '', s.tip), ...(s.mix.length ? [list(s.mix.map(m => [swatch(m.rgb), m.mix]), 'colours')] : []))))));
+    const third = make('section', 'steps', make('h2', '', 'Steps'), ...(paint ? [make('p', '', 'Mixes are in parts and are a starting point. Paint brands vary, so test on scrap paper.')] : []), ...layers(steps),
+      make('ol', '', ...steps.map((s, i) => make('li', '', make('b', '', String(i + 1)), make('div', '', make('h3', '', s.name), make('p', 'tool', s.tool), make('p', '', s.tip), ...(s.mix.length ? [list(s.mix.map(m => [swatch(m.rgb), m.role ? `${m.role}: ${m.mix}` : m.mix]), 'colours')] : []))))));
     $('sheet').replaceChildren(first, second, third); await Promise.all([...$('sheet').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
     const was = document.title; document.title = `${title} paint-along sheet`; addEventListener('afterprint', () => document.title = was, { once: true }); // the browser suggests this as the name of the PDF
     document.body.classList.add('printing'); window.print();

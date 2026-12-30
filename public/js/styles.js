@@ -1,6 +1,6 @@
 // The eleven art styles. Each one sets its paper, colours, stroke shapes and working method.
 const Styles = (() => {
-  const { blur, clamp } = Vision, { rng, trace, path, css, brush } = Painter;
+  const { blur, clamp } = Vision, { rng, trace, path, css, brush, tones, luma, differ } = Painter;
   const lum = (d, i) => .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
   const sat = v => d => { for (let i = 0; i < d.length; i += 4) { const g = lum(d, i); for (let c = 0; c < 3; c++) d[i + c] = g + (d[i + c] - g) * v; } };
   const grades = {
@@ -71,17 +71,17 @@ const Styles = (() => {
   function crack(ctx, s) { ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(34,24,12,.2)'; ctx.lineWidth = s.lw; path(ctx, s.pts, 0); ctx.strokeStyle = 'rgba(255,236,190,.12)'; path(ctx, s.pts, s.lw); }
 
   // ---------- planners ----------
-  function hatch(scene, el) { // pencil: layered parallel lines, darker areas get extra crossing layers
-    const { w, h, W, H, k, planes, labels, dir } = scene, S = Math.max(W, H) / 1200, R = rng(55 + el.id * 31), src = scene.soft ??= planes.map(p => blur(p, w, h, 1, 2)), out = [], rest = scene.rest(el.kind);
+  function hatch(scene, el, part) { // pencil: parallel lines. First an even, light layer of the main colour, then darker areas get extra crossing layers, then the lighter colours
+    const { w, h, W, H, k, planes, labels, dir } = scene, S = Math.max(W, H) / 1200, R = rng(55 + el.id * 31 + part * 7), base = tones(scene, el).base.map(v => v + (255 - v) * .35), src = scene.soft ??= planes.map(p => blur(p, w, h, 1, 2)), out = [], rest = scene.rest(el.kind);
     const at = (X, Y) => clamp(Math.floor(Y / k), 0, h - 1) * w + clamp(Math.floor(X / k), 0, w - 1);
-    [[0, 5.2, 9, 1.75, 256], [.45, 5.2, 8, 1.5, 246], [-.6, 6, 6, 1.3, 165], [1.1, 6, 5, 1.2, 95]].forEach(([turn, gap, len, wd, dark], layer) => {
+    [[0, 5.2, 9, 1.75, 256], [.45, 5.2, 8, 1.5, 246], [-.6, 6, 6, 1.3, 165], [1.1, 6, 5, 1.2, 95]].slice(0, part === 1 ? 4 : 2).forEach(([turn, gap, len, wd, dark], layer) => {
       const cell = Math.sqrt(gap * len * 4.5) * S, L = [];
       for (let y0 = 0; y0 < H; y0 += cell) for (let x0 = 0; x0 < W; x0 += cell) for (let q = 0; q < 2; q++) {
         const x = Math.min(W - 1, x0 + R() * cell), y = Math.min(H - 1, y0 + R() * cell), i = at(x, y); if (labels[i] !== el.id) continue;
-        const C = [src[0][i], src[1][i], src[2][i]], g = .3 * C[0] + .59 * C[1] + .11 * C[2]; if (g > dark || g > 248) continue;
-        const ok = (X, Y) => { const j = at(X, Y); return labels[j] === el.id && Math.abs(src[0][j] - C[0]) + Math.abs(src[1][j] - C[1]) + Math.abs(src[2][j] - C[2]) < 52; };
-        const v = (R() - .5) * 16 - (layer ? 8 : 0);
-        L.push({ pts: trace(scene, x, y, 5 * S, len * 1.5, dir, rest + turn + (R() - .5) * .12, ok, R), r: wd * S, c: C.map(z => z + v), seed: R() * 1e9 | 0, key: y + (R() - .5) * 110 });
+        const C = [src[0][i], src[1][i], src[2][i]], g = .3 * C[0] + .59 * C[1] + .11 * C[2]; if (part ? g > dark || g > 248 || differ(C, base) < 18 || (g < luma(base)) !== (part === 1) : g > 252) continue;
+        const ok = (X, Y) => { const j = at(X, Y); return labels[j] === el.id && (!part || Math.abs(src[0][j] - C[0]) + Math.abs(src[1][j] - C[1]) + Math.abs(src[2][j] - C[2]) < 52); };
+        const v = (R() - .5) * (part ? 16 : 6) - (layer && part ? 8 : 0);
+        L.push({ pts: trace(scene, x, y, 5 * S, len * 1.5, dir, rest + turn + (R() - .5) * .12, ok, R), r: wd * S, c: (part ? C : base).map(z => z + v), seed: R() * 1e9 | 0, key: y + (R() - .5) * 110 });
       }
       L.sort((a, b) => a.key - b.key); out.push(...L);
     });
@@ -95,6 +95,9 @@ const Styles = (() => {
     const visit = (x, y, s, depth) => { if (x >= W - 1 || y >= H - 1) return; const t = stat(x, y, s); if (depth < 1 && (t.pure < .93 || t.sd > 13)) { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) visit(x + a * s / 2, y + b * s / 2, s / 2, depth + 1); return; } coarse[t.el].push(mk(x, y, s, t)); if (depth === 1 && (t.sd > 9 || t.pure < .85)) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + a * s / 2, Y = y + b * s / 2; if (X < W && Y < H) { const q = mk(X, Y, s / 2, stat(X, Y, s / 2), true); q.el = t.el; q.key += t.el * 1e4; fine.push(q); } } };
     for (let y = 0; y < H; y += big) for (let x = 0; x < W; x += big) visit(x, y, big, 0);
     coarse.forEach(a => a.sort((p, q) => p.key - q.key)); fine.sort((p, q) => p.key - q.key); return scene.tiles = { coarse, fine, big };
+  }
+  function tileLayer(scene, el, part) { // tiles cannot lie on top of each other, so the main colour goes down first with gaps, then the dark tiles, then the light ones
+    const { base } = tones(scene, el), out = []; for (const t of tiles(scene).coarse[el.id]) { const near = differ(t.c, base) < 40; if ((near ? 0 : luma(t.c) < luma(base) ? 1 : 2) === part) out.push(near ? { ...t, c: t.c.map((v, q) => v * .4 + base[q] * .6) } : t); } return out;
   }
   function tileLights(scene) {
     const { W, H, full, lights } = scene, { big } = tiles(scene), s = big / 4, out = [];
@@ -132,10 +135,13 @@ const Styles = (() => {
     const mid = i => bl[0][i] + bl[1][i] + bl[2][i]; idx.sort((a, b) => mid(a) - mid(b)); const f = new Float32Array(idx.length * 3); idx.forEach((i, q) => { for (let c = 0; c < 3; c++) f[q * 3 + c] = bl[c][i]; });
     const { as } = Vision.kmeans(f, 3, k, 9), g = Array.from({ length: k }, () => []); idx.forEach((i, q) => g[as[q]].push(i)); return g.filter(a => a.length).sort((a, b) => b.length - a.length);
   }
-  function paperPieces(scene, el) {
+  function paperPieces(scene, el, part) { // 0 the whole shape in its main colour, 1 the darker pieces, 2 the lighter ones
+    if (scene.cut?.id !== el.id) scene.cut = { id: el.id, all: cutPieces(scene, el) }; const { base } = tones(scene, el); return scene.cut.all.filter(p => (p.whole ? 0 : luma(p.c) < luma(base) ? 1 : 2) === part);
+  }
+  function cutPieces(scene, el) {
     const { w, h, k, planes, labels, elements } = scene, n = w * h, own = new Float32Array(n), cloud = elements.find(e => e.kind === 'cloud'); for (let i = 0; i < n; i++) own[i] = labels[i] === el.id ? 1 : 0; const reach = blur(own, w, h, 9, 2), base = new Uint8Array(n); for (let i = 0; i < n; i++) base[i] = own[i] || (labels[i] > el.id && (reach[i] > .04 || (el.kind === 'sky' && cloud && labels[i] === cloud.id))) ? 1 : 0;
-    const g = groups(scene, el, 4, el.area > .1 ? 5 : 3), out = [], lift = 5 + 5 * Math.min(1, el.area * 4), first = mean(g[0], planes);
-    for (const px of pieces(base, w, h, 14)) { const loops = contour(px, w, h, k, 1.6); if (loops.length) out.push({ loops, c: first, lift }); }
+    const g = groups(scene, el, 4, el.area > .1 ? 5 : 3), out = [], lift = 5 + 5 * Math.min(1, el.area * 4), first = tones(scene, el).base;
+    for (const px of pieces(base, w, h, 14)) { const loops = contour(px, w, h, k, 1.6); if (loops.length) out.push({ loops, c: first, lift, whole: true }); }
     for (const q of g.slice(1)) { const m = new Uint8Array(n); for (const i of q) m[i] = 1; for (const px of pieces(m, w, h, 45).slice(0, 26)) { const loops = contour(px, w, h, k, 2); if (loops.length) out.push({ loops, c: mean(px, planes), lift: 4 }); } } return out;
   }
   function paperDetails(scene) {
@@ -182,7 +188,7 @@ const Styles = (() => {
     { id: 'oilpastel', name: 'Oil pastels', grade: grades.wax, mark: dry({ gap: 3.4, alpha: .9, base: .62, fibres: .95, vary: 46, thick: 2.6 }), size: .72, len: .9, jitter: 2, solo: true, details: [[5, 5000, 74], [3.2, 7000, 80]], light: 1.7, mix: 'pick', paper: CREAM },
     { id: 'softpastel', name: 'Soft pastels', grade: grades.pastel, mark: dry({ gap: 3, alpha: .42, base: .42, fibres: 1, vary: 24, thick: 2 }), size: .8, jitter: 1.2, solo: true, details: [[4.5, 7000, 46], [2.6, 12000, 50], [1.6, 9000, 60]], light: 1.3, mix: 'pick', paper: [236, 222, 212] },
     { id: 'collage', name: 'Paper cutout', layered: true, grade: sat(1.28), plan: paperPieces, mark: cut, detail: [paperDetails], faces: paperFaces, lights: paperLights, mix: 'pick', secs: .75, paper: [244, 234, 220] },
-    { id: 'mosaic', name: 'Mosaic tiles', grade: sat(1.32), plan: (s, e) => tiles(s).coarse[e.id], mark: tile, detail: [s => tiles(s).fine.filter(t => !s.elements[t.el].focus)], own: (s, e) => tiles(s).fine.filter(t => t.el === e.id), faces: tileFaces, lights: tileLights, mix: 'pick', paper: [143, 135, 125] }
+    { id: 'mosaic', name: 'Mosaic tiles', grade: sat(1.32), plan: tileLayer, mark: tile, detail: [s => tiles(s).fine.filter(t => !s.elements[t.el].focus)], own: (s, e) => tiles(s).fine.filter(t => t.el === e.id), faces: tileFaces, lights: tileLights, mix: 'pick', paper: [143, 135, 125] }
   ];
   for (const s of list) s.care ??= CARE;
   return { list, get: id => list.find(s => s.id === id) || list[0], crack };

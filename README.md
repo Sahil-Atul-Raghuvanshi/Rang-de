@@ -16,7 +16,15 @@ Anywhere else: Upload the contents of `public/` as a static site. There is no bu
 ## Saving
 When the last step is done, the painting moves into a frame on the easel, with a title you can change and a slider to compare it with the original.
 
-Save the finished picture as a PNG, or an MP4 of it being painted, brush included, in 20 seconds, 30 seconds or 1 minute. The video can include the sound of painting. It is made in the browser and needs a recent Chrome, Edge or Safari.
+Save the finished picture as a PNG, or an MP4 of it being painted, hand and brush included, in 20 seconds, 30 seconds or 1 minute. The video can include the sound of painting. It is made in the browser and needs a recent Chrome, Edge or Safari.
+
+## The hand
+- A 3D hand holds the tool. Brushes, pencils, pens, pastels and tweezers rest in the web of the thumb, the palette knife is held from above, and scissors go around thumb and fingers. The tools are 3D too.
+- The arm has an elbow that bends as the hand moves.
+- You see the painter himself from behind: Van Gogh in his straw hat and blue coat, with a palette. The picture stays whole and still while he paints.
+- "Close-ups while painting" in the menu, off at first, films it like a painting video: the camera cuts between the whole picture and closer crops, and slides along with the hand. The arm then comes in from the nearest side. "Reduce motion" in the system keeps the picture still. A pause and the end of a video always show the whole picture.
+- The tool leans with each stroke, the wrist follows a little later, and the fingers bend so they stay on the tool.
+- It needs WebGL 2. Without it, the picture is painted without a hand.
 
 ## Paint it for real
 "Paint it yourself", beside the painting and at the end, or "Print a paint-along sheet" under Save, opens the print window. The sheet has a shopping list, an outline with numbered areas, and every step with its tool, tip and colour mixes. Choose "Save as PDF" there to keep a file.
@@ -34,6 +42,12 @@ Each tool has its own sound, made in the browser without audio files. The speake
 - "How funny" in the panel sets how far it goes. The bent photo shows while you drag, and painting starts again when you let go.
 - Without a face in the picture, the style makes a plain line drawing.
 - The face points come from MediaPipe, which runs on the device and loads only when this style is chosen. The library would send usage figures to Google, so `js/landmarks.js` blocks every request that leaves the app. Keep that block when updating the library.
+
+## Layers
+Every area is painted in the same layers, so anyone can follow: one flat colour (the one the area has most of), then the shading, then the light, then blending with smaller strokes. The main subject also gets its details. The panel shows which layer is being painted, with a colour to mix for the base, the shading and the light, and the printed sheet explains them too.
+- Coloured pencils and pencil start with a light, even layer. Paper cutouts are stacked, and have no blending.
+- Mosaic tiles cannot lie on top of each other, so the main colour goes down first and the darker and lighter tiles fill the gaps.
+- A caricature is only outlines, so it has no layers.
 
 ## How the order of steps is chosen
 - With a main subject (a person, an animal, a bird or a large central object): the subject first with its details, then what is nearest, back to the background.
@@ -65,9 +79,14 @@ Each tool has its own sound, made in the browser without audio files. The speake
       js/sheet.js           the printable paint-along sheet
       js/finale.js          the framed painting at the end
       js/gallery.js         the carousel, with ready-made steps
-      js/tools.js           the brush, knife, pencil or pastel that follows the painting
+      js/tools.js           which tool each step uses, how large it is and how it sounds
+      js/hand.js            how the hand holds each tool and moves with it
+      js/shots.js           the camera: the whole picture and closer crops
+      js/skeleton.js        the joints of the hand, and fingers that reach for the tool
+      js/shapes.js          the 3D shapes of the tools, the sleeve and the painter
+      js/render.js          draws the hand and tools with WebGL
       assets/               gallery, fonts and style thumbnails
-      models/               object, depth, face and face point models
+      models/               object, depth, face, face point and hand models
       vendor/               Transformers.js, ONNX Runtime, MediaPipe and mp4-muxer
 
 ## Credits
@@ -75,4 +94,5 @@ Each tool has its own sound, made in the browser without audio files. The speake
 - Depth Anything Small by Lihe Yang et al. (Apache-2.0), ONNX export by Xenova
 - YuNet face detection by Shiqi Yu et al. (MIT), from OpenCV Zoo
 - MediaPipe Tasks Vision, its Face Landmarker model and average face, by Google (Apache-2.0). Changed here: the average face is stored as JSON.
+- Hand model from WebXR Input Profiles, © 2019 Amazon (MIT)
 - Transformers.js (Apache-2.0), ONNX Runtime Web (MIT), mp4-muxer by Vanilagy (MIT), Bricolage Grotesque and Figtree fonts (OFL)

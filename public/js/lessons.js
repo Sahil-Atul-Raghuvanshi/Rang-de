@@ -51,6 +51,22 @@ const Lessons = (() => {
     if (own) return [T[kind][0], own];
     return PAINT[style.id] && kind !== 'finish' ? [T[kind][0], PAINT[style.id] + (kind === 'details' ? '' : ' ' + (HINT[kind] || ''))] : T[kind];
   }
+  // Every area is painted in the same layers, in every style. tip: what to do in this layer.
+  const LAYERS = [
+    { name: 'Base', tip: 'Fill the whole area with one flat colour, the one it has most of. No details yet.' },
+    { name: 'Shading', tip: 'Add the darker colour where the shadows are. Look for big shapes.' },
+    { name: 'Light', tip: 'Add the lighter colour where the light falls.' },
+    { name: 'Blend', tip: 'Soften the edges between the colours with smaller strokes.' },
+    { name: 'Details', tip: 'Now the small shapes, with your smallest brush.' }
+  ];
+  const OWN = { // where a material works differently
+    colourpencil: ['Fill the whole area with its main colour. Press lightly and keep the lines even.', 'Go over the shadows again with darker pencils, crossing the lines.', 'Add the lighter and brighter colours in between.'],
+    pencil: ['Shade the whole area in one light, even grey.', 'Go over the shadows again with 2B, then 4B, crossing the lines.', 'Even out the light parts with an HB. Leave the brightest paper alone.'],
+    collage: ['Cut the whole shape from one colour of paper and stick it down.', 'Cut the darker pieces and stick them on top.', 'Cut the lighter pieces and stick them on top.'],
+    mosaic: ['Lay the tiles in the main colour. Leave gaps for the other colours.', 'Fill the gaps in the shadows with darker tiles.', 'Fill the gaps that are left with lighter tiles.']
+  };
+  const DETAIL = { colourpencil: 'your sharpest pencil', pencil: 'a sharp 2B', oilpastel: 'the edge of the pastel', softpastel: 'a pastel pencil', collage: 'small scissors', mosaic: 'quarter tiles' };
+  const layer = (style, i) => ({ name: LAYERS[i].name, tip: OWN[style.id]?.[i] || (i === 4 && DETAIL[style.id] ? `Now the small shapes, with ${DETAIL[style.id]}.` : i === 3 && style.id === 'softpastel' ? 'Smudge the edges between the colours with a fingertip.' : LAYERS[i].tip) });
   function colourName([r, g, b]) {
     const l = [0, 0, 0]; Vision.toLab(r, g, b, l, 0); const C = Math.hypot(l[1], l[2]), h = (Math.atan2(l[2], l[1]) * 180 / Math.PI + 360) % 360, L = l[0], tone = L > 78 ? 'Pale ' : L > 58 ? 'Light ' : L < 32 ? 'Dark ' : '';
     if (C < 8) return L > 90 ? 'White' : L < 18 ? 'Black' : (tone + 'grey').replace(/^g/, 'G');
@@ -84,7 +100,10 @@ const Lessons = (() => {
     f.sort((a, b) => a[0] - b[0]); const { as } = Vision.kmeans(Float32Array.from(f.flatMap(v => v.slice(0, 3))), 3, 4), g = [0, 1, 2, 3].map(() => ({ n: 0, s: [0, 0, 0, 0, 0, 0] }));
     f.forEach((v, i) => { const t = g[as[i]]; t.n++; v.forEach((x, k) => t.s[k] += x); });
     const out = []; for (const t of g.filter(t => t.n > f.length * .04).sort((a, b) => b.n - a.n)) { const m = t.s.map(v => v / t.n); if (out.every(o => Math.hypot(o[0] - m[0], o[1] - m[1], o[2] - m[2]) > 9)) out.push(m); }
-    return out.slice(0, 3).map(m => { const rgb = m.slice(3).map(Math.round); if (scene.style.mix === 'paint') return { rgb, ...recipe(rgb) }; const name = colourName(rgb); return { rgb, mix: name, buy: [{ name, rgb }] }; }); // buy: what the shopping list needs
+    return out.slice(0, 3).map(m => named(scene, m.slice(3)));
   }
-  return { advice, colours, TUBES };
+  function named(scene, c) { const rgb = c.map(v => Math.round(Vision.clamp(v, 0, 255))); if (scene.style.mix === 'paint') return { rgb, ...recipe(rgb) }; const name = colourName(rgb); return { rgb, mix: name, buy: [{ name, rgb }] }; } // buy: what the shopping list needs
+  // One colour for each layer of an area.
+  function layerColours(scene, el) { const t = Painter.tones(scene, el); return [t.base, t.dark, t.light].map((c, i) => c && { layer: i, role: LAYERS[i].name, ...named(scene, c) }).filter(Boolean); }
+  return { advice, colours, layer, layerColours, TUBES };
 })();

@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id), cv = $('paint'), ctx = cv.getContext('2d', { willReadFrequently: true });
-  const wet = $('wet'), wetCtx = wet.getContext('2d'); let damp = false, held = {}; // the stroke that is being made lies on its own layer until it is finished
+  const wet = $('wet'), wetCtx = wet.getContext('2d'); let damp = false, held = {}, hand = {}, eye = {}; const painter = Hand.mount($('brush')); // the stroke that is being made lies on its own layer until it is finished
   const PACE = [180, 90, 45, 20, 8];
   let scene, base, length = 1, funny = .5, trying = false, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
 
@@ -70,7 +70,7 @@
     base = { face, faces, known, w, h, W, H, k, full, small, a, lines: Vision.outline(a, w, h, face), dir: Painter.directions(a.luma, w, h, 7), fine: Painter.directions(a.luma, w, h, 2),
       title: known ? Gallery.current().name : '',
       note: !known && !found ? "The recognition model couldn't load, so these names are guesses from colour. Click a name to change it." : '' };
-    await setStyle();
+    hand = {}; await setStyle();
   }
 
   // The caricature is painted from a bent copy of the photo. Every other style uses the photo as it is.
@@ -101,16 +101,18 @@
     const near = face && subject.size && !style.layered ? { ...scene, face: face.map((v, i) => subject.has(a.labels[i]) ? v : 0) } : scene; // face work stays off the background
     const likenessOf = sc => !face ? [] : style.faces ? [() => style.faces(sc)] : care.map(([r, th], i) => () => Painter.detailStrokes(sc, ctx, r, 26000, th, 51 + i, q => sc.face[q] > (i === 2 && grow > 1.3 ? .8 : .1), true)), likeness = likenessOf(near);
     const closer = e => style.own ? [() => style.own(scene, e)] : style.faces ? [] : [...style.details.slice(1).map(([r, cap, th], i) => () => Painter.detailStrokes(scene, ctx, r, cap, th, 31 + i, e.id)), () => Painter.detailStrokes(scene, ctx, care[1][0], 14000, care[0][1], 41, e.id, true)];
+    // Every area in layers: one flat colour, the shading, the light and the blending. The main subject gets its details right after that.
+    const count = style.plan ? 3 : 4, layered = e => { const more = e.focus ? closer(e) : []; return { batches: [...Array.from({ length: count }, (_, i) => () => plan(scene, e, i)), ...more], layers: [...Array(count).keys(), ...more.map(() => 4)] }; };
     details.push(...likeness); // repair anything the wider passes blurred
     steps = style.steps ? style.steps(scene) : [
       { name: 'Pencil outline', kind: 'sketch', secs: 4, batches: [() => Painter.pencilStrokes(scene, lines)] },
-      ...a.elements.map(e => ({ name: e.name, kind: e.kind, el: e, secs: (3 + Math.min(5, e.area * 14) + (e.focus ? 3 : 0)) * T, batches: [() => plan(scene, e), ...(e.focus ? closer(e) : [])] })),
+      ...a.elements.map(e => ({ name: e.name, kind: e.kind, el: e, secs: (3 + Math.min(5, e.area * 14) + (e.focus ? 3 : 0)) * T, ...layered(e) })),
       { name: 'Small details', kind: 'details', secs: 10 * T, batches: details },
       ...(style.cracks ? [{ name: 'Old varnish', kind: 'varnish', secs: 3, batches: [() => style.cracks(scene)] }] : []),
       { name: 'Highlights', kind: 'finish', secs: 5 * T, batches: [() => (style.lights || Painter.highlightStrokes)(scene)] }
     ];
     if (likeness.length && !style.steps) { let at = 1; steps.forEach((s, i) => { if (s.el?.focus) at = i + 1; else if (!subject.size && s.kind === 'details') at = i; }); steps.splice(at, 0, { name: faces.length > 1 ? 'Faces' : 'Face details', kind: 'face', secs: 6 * T, batches: likeness }); }
-    base.title ||= faces.length ? 'Portrait' : a.elements.find(e => e.focus)?.name || 'Untitled'; for (const s of steps) s.batches = s.batches.map(f => () => Painter.sweep(f()));
+    base.title ||= faces.length ? 'Portrait' : a.elements.find(e => e.focus)?.name || 'Untitled'; for (const s of steps) s.batches = s.batches.map(f => () => Painter.sweep(f(), W, H));
     length = steps.reduce((t, s) => t + s.secs, 0);
     $('order').textContent = a.subject ? 'Main subject first, then back to the background' : 'From the farthest to the nearest';
     snaps = [ctx.getImageData(0, 0, scene.W, scene.H)];
@@ -125,23 +127,29 @@
     steps.forEach((t, j) => { t.btn.style.setProperty('--p', j < i ? 1 : 0); j === i ? t.btn.setAttribute('aria-current', 'step') : t.btn.removeAttribute('aria-current'); });
     if ($('stepsMenu').open) s.btn.scrollIntoView({ block: 'nearest' }); showLesson(s, i); controls(); 
   }
-  const mixOf = s => s.mix ??= style.steps || s.kind === 'sketch' || s.kind === 'finish' ? [] : Lessons.colours(scene, s.el ? s.el.id : s.kind === 'face' ? i => scene.face[i] > .3 && (!scene.elements.some(e => e.focus) || scene.elements[scene.labels[i]].focus) : null);
+  const mixOf = s => s.mix ??= style.steps || s.kind === 'sketch' || s.kind === 'finish' ? [] : s.layers ? Lessons.layerColours(scene, s.el) : Lessons.colours(scene, s.el ? s.el.id : s.kind === 'face' ? i => scene.face[i] > .3 && (!scene.elements.some(e => e.focus) || scene.elements[scene.labels[i]].focus) : null);
   function showLesson(s, i) {
     const [tool, tip] = Lessons.advice(style, s.kind, s.el?.tip); $('count').textContent = `Step ${i + 1} of ${steps.length}`; $('name').value = s.name; $('name').readOnly = !s.el; $('tip').textContent = tip; $('tool').textContent = tool;
     mixOf(s); $('dots').replaceChildren(...s.mix.map(m => { const d = document.createElement('i'); d.style.background = `rgb(${m.rgb})`; return d; }));
-    $('mixes').replaceChildren(...s.mix.map(m => { const li = document.createElement('li'), d = document.createElement('i'), t = document.createElement('span'); d.style.background = `rgb(${m.rgb})`; t.textContent = m.mix; li.append(d, t); return li; }));
-    $('note').textContent = [s.mix.length && style.mix === 'paint' ? 'Parts are a starting point. Paint brands vary, so test on scrap paper.' : '', s.el ? scene.note : ''].filter(Boolean).join(' '); $('lesson').scrollTop = 0; snug();
+    $('mixes').replaceChildren(...s.mix.map(m => { const li = document.createElement('li'), d = document.createElement('i'), t = document.createElement('span'); d.style.background = `rgb(${m.rgb})`; t.textContent = m.mix; if (m.role) { const r = document.createElement('b'); r.textContent = m.role; t.prepend(r); li.dataset.layer = m.layer; } li.append(d, t); return li; }));
+    $('note').textContent = [s.mix.length && style.mix === 'paint' ? 'Parts are a starting point. Paint brands vary, so test on scrap paper.' : '', s.el ? scene.note : ''].filter(Boolean).join(' '); $('lesson').scrollTop = 0;
+    const parts = [...new Set(s.layers || [])]; $('layers').hidden = $('layerTip').hidden = !parts.length; $('layers').replaceChildren(...parts.map(p => { const li = document.createElement('li'); li.textContent = Lessons.layer(style, p).name; li.dataset.layer = p; return li; })); showLayer(); snug();
   }
+  function showLayer() { // which layer of the area is being painted
+    const at = steps[cur].layers?.[batch]; if (at === undefined) return; $('layerTip').textContent = Lessons.layer(style, at).tip;
+    for (const li of $('layers').children) { const p = +li.dataset.layer; li.dataset.done = p < at; p === at ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); } for (const li of $('mixes').children) if (li.dataset.layer) li.dataset.on = +li.dataset.layer === at;
+  }
+  function turn() { const s = steps[cur], was = s.layers?.[batch]; ops = s.batches[++batch](); pos = 0; if (s.layers?.[batch] !== was) { showLayer(); snug(); } }
   // Tighten the lesson one notch at a time until all of it shows without scrolling.
   function snug() { const l = $('lesson'); for (let n = 0; n <= 4; n++) { l.dataset.tight = n; if (l.scrollHeight <= l.clientHeight) break; } }
   new ResizeObserver(snug).observe($('lesson')); $('recipe').addEventListener('toggle', snug); document.fonts.ready.then(snug);
   const stepDone = () => pos >= ops.length && batch >= steps[cur].batches.length - 1;
   const allDone = () => cur === steps.length - 1 && stepDone();
-  function upcoming() { while (pos >= ops.length && batch < steps[cur].batches.length - 1) { ops = steps[cur].batches[++batch](); pos = 0; } return ops[pos]; }
+  function upcoming() { while (pos >= ops.length && batch < steps[cur].batches.length - 1) turn(); return ops[pos]; }
   const dryUp = () => { if (damp) wetCtx.clearRect(0, 0, wet.width, wet.height); damp = false; };
   function grow(op, f) { dryUp(); if (op?.pts && f > .03) { Painter.draw(wetCtx, Painter.part(op, f), style); damp = true; } }
   function advance(count) { // draw up to `count` strokes, moving through this step's batches
-    let s; while (count > 0 && !stepDone()) { if (pos >= ops.length) { ops = steps[cur].batches[++batch](); pos = 0; continue; } s = ops[pos++]; Painter.draw(ctx, s, style); count--; }
+    let s; while (count > 0 && !stepDone()) { if (pos >= ops.length) { turn(); continue; } s = ops[pos++]; Painter.draw(ctx, s, style); count--; }
     steps[cur].btn.style.setProperty('--p', stepDone() ? 1 : (batch + pos / Math.max(1, ops.length)) / steps[cur].batches.length); return s;
   }
   // Finish this step without animation, in small chunks so the browser can keep up.
@@ -158,7 +166,7 @@
     const s = steps[cur]; budget += ops.length / (s.secs / s.batches.length) * dt * length / PACE[$('speed').value]; // PACE: seconds for the whole picture, however many steps it has
     // Never let one frame draw for so long that the page stutters.
     const t0 = performance.now(); let op, next; while ((next = upcoming()) && budget >= Painter.share(ops, next) && performance.now() - t0 < 24) { op = advance(1); budget -= Painter.share(ops, op); } budget = Math.min(budget, 400);
-    const f = next ? Vision.clamp(budget / Painter.share(ops, next), 0, 1) : 0; grow(next, f); if (next || op) { next ? moveBrush(next, f) : moveBrush(op, 1); Sound.work(Tools.sound(style, s.kind)); }
+    const f = next ? Vision.clamp(budget / Painter.share(ops, next), 0, 1) : 0; grow(next, f); if (next || op) { next ? moveBrush(next, f, dt) : moveBrush(op, 1, dt); Sound.work(Tools.sound(style, s.kind)); }
     if (stepDone()) {
       snaps[cur + 1] ??= ctx.getImageData(0, 0, scene.W, scene.H);
       if (cur === steps.length - 1) { stop(); return finale(); }
@@ -167,9 +175,11 @@
     }
     raf = requestAnimationFrame(tick);
   }
-  function moveBrush(op, f) { // the tip follows the stroke, and the tool is as big as the stroke is wide
-    const p = Painter.tip(op, f), b = $('brush'), sc = $('frame').clientWidth / scene.W; const fit = Tools.fit(style, steps[cur].kind, Painter.width(op) * sc, held.name); if (fit.name !== held.name) b.innerHTML = Tools.art(fit.name); else fit.scale = held.scale + (fit.scale - held.scale) * .5; held = fit; b.classList.add('on'); b.style.setProperty('--c', op.pencil ? '#5b5663' : `rgb(${op.c.map(v => Vision.clamp(v, 0, 255) | 0)})`);
-    b.style.transform = `translate(${p[0] * sc - 20}px,${p[1] * sc - 2}px) rotate(-34deg) scale(${fit.scale})`;
+  const ahead = count => Array.from({ length: 12 }, (_, i) => ops[pos + Math.round(count * (i + 1) / 12)]).filter(Boolean).map(op => Painter.tip(op, .5)); // where the tip is during the next strokes
+  function moveBrush(op, f, dt) { // the tip follows the stroke, and the tool is as big as the stroke is wide
+    const p = Painter.tip(op, f), b = $('brush'), sc = $('frame').clientWidth / scene.W; const fit = Tools.fit(style, steps[cur].kind, Painter.width(op) * sc, held.name); if (fit.name === held.name) fit.scale = held.scale + (fit.scale - held.scale) * .5; held = fit; if (!painter.ready()) return;
+    const now = { x: p[0] * sc, y: p[1] * sc, w: scene.W * sc, h: scene.H * sc, dt, tool: fit.name, scale: fit.scale }, s = steps[cur], soon = ops.length / (s.secs / s.batches.length) * length / PACE[$('speed').value] * 2.5, shot = Shots.film(eye, { ...now, step: cur, ahead: () => ahead(soon).map(p => [p[0] * sc, p[1] * sc]), still: !$('closeups').checked }); $('board').classList.add('near'); $('board').style.transform = `matrix(${shot.m})`;
+    painter.show(hand, now, shot, op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255))); b.classList.add('on');
   }
   // ---------- the ending ----------
   function finale() { showPhoto(false); Finale.show({ canvas: cv, photo: $('peek').src, title: base.title, style: style.name, steps: steps.length }); }
@@ -182,7 +192,7 @@
     $('saver').close(); stop(); let painting = null;
     if (snaps[steps.length]) { const c = document.createElement('canvas'); c.width = scene.W; c.height = scene.H; c.getContext('2d').putImageData(snaps[steps.length], 0, 0); painting = c.toDataURL('image/jpeg', .9); }
     try { await Sheet.print({ title: base.title, style, photo: $('peek').src, painting, w: scene.w, h: scene.h, lines: scene.lines, labels: scene.labels, elements: scene.elements,
-      steps: steps.map(s => { const [tool, tip] = Lessons.advice(style, s.kind, s.el?.tip); return { name: s.name, tool, tip, mix: mixOf(s), el: s.el?.id }; }) }); }
+      steps: steps.map(s => { const [tool, tip] = Lessons.advice(style, s.kind, s.el?.tip); return { name: s.name, tool, tip, mix: mixOf(s), el: s.el?.id, layers: [...new Set(s.layers || [])].map(i => Lessons.layer(style, i)) }; }) }); }
     catch (e) { console.error(e); toast("The sheet couldn't be made. Please try again."); }
   }
   $('finSheet').onclick = $('saveSheet').onclick = $('workSheet').onclick = sheet;
@@ -192,7 +202,8 @@
     if (allDone()) enter(0); else if (stepDone()) enter(cur + 1);
     playing = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); controls();
   }
-  function stop() { playing = false; dryUp(); cancelAnimationFrame(raf); $('brush').classList.remove('on'); if (steps.length) controls(); }
+  function stop() { playing = false; dryUp(); eye = {}; $('board').classList.remove('near'); $('board').style.transform = 'none'; // a pause shows the whole picture
+    cancelAnimationFrame(raf); $('brush').classList.remove('on'); if (steps.length) controls(); }
   function controls() { label('play', playing ? 'Pause' : allDone() ? 'Paint again' : stepDone() ? 'Continue' : 'Paint'); $('play').dataset.on = playing; $('back').disabled = cur === 0 && pos === 0; $('next').setAttribute('aria-label', allDone() ? 'See it framed' : 'Next'); }
   function showPhoto(on) { $('peek').hidden = !on; $('look').setAttribute('aria-pressed', on); label('look', on ? 'See painting' : 'See original'); }
 
@@ -238,18 +249,18 @@
   async function film(seconds) {
     const my = job; cancelled = false; jumping = true; saving(true); $('filmBar').value = 0; $('filmText').textContent = 'Starting the video';
     try {
-      const blob = await Film.make({ source: cv, over: wet, seconds, sound: $('filmSound').checked, stopped: () => cancelled || my !== job, progress: v => { $('filmBar').value = v; $('filmText').textContent = `Making your video: ${Math.round(v * 100)}%`; },
+      const blob = await Film.make({ source: cv, over: wet, seconds, sound: $('filmSound').checked, still: !$('closeups').checked, stopped: () => cancelled || my !== job, progress: v => { $('filmBar').value = v; $('filmText').textContent = `Making your video: ${Math.round(v * 100)}%`; },
         play: async (frame, frames) => {
           const all = steps.reduce((t, s) => t + s.secs, 0); let due = 0, shot = 0;
           for (let i = 0; i < steps.length; i++) { enter(i); const s = steps[i];
             for (;;) {
-              due += frames * s.secs / all / s.batches.length; const from = shot; let spent = 0; const end = i === steps.length - 1 && batch === s.batches.length - 1 ? frames : Math.min(frames, Math.round(due)), count = end - from;
+              due += frames * s.secs / all / s.batches.length; if (!ops.length && batch < s.batches.length - 1) { turn(); continue; } const from = shot; let spent = 0; const end = i === steps.length - 1 && batch === s.batches.length - 1 ? frames : Math.min(frames, Math.round(due)), count = end - from;
               for (; shot < end; shot++) { const goal = ops.length * (shot - from + 1) / count; while (pos < ops.length && (spent < goal - 1e-6 || shot === end - 1)) { const op = ops[pos]; if (shot < end - 1 && spent + Painter.share(ops, op) > goal) break; pos++; spent += Painter.share(ops, op); Painter.draw(ctx, op, style); }
                 const op = ops[pos] || ops[ops.length - 1], f = ops[pos] ? Vision.clamp((goal - spent) / Painter.share(ops, op), 0, 1) : 1; grow(ops[pos], f);
-                await frame(op && { point: Painter.tip(op, f), width: Painter.width(op), style, kind: s.kind, sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); }
+                await frame(op && { point: Painter.tip(op, f), width: Painter.width(op), style, kind: s.kind, step: i, ahead: () => ahead(ops.length / count * 60), sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); }
               dryUp();
               while (pos < ops.length) Painter.draw(ctx, ops[pos++], style); // a very short part gets no frame of its own
-              if (batch >= s.batches.length - 1) break; ops = s.batches[++batch](); pos = 0;
+              if (batch >= s.batches.length - 1) break; turn();
             }
             s.btn.style.setProperty('--p', 1); snaps[i + 1] ??= ctx.getImageData(0, 0, scene.W, scene.H);
           }

@@ -61,32 +61,54 @@ const Painter = (() => {
     return pts;
   }
 
-  function elementStrokes(scene, el) {
-    const { w, h, k, W, H, planes, labels, dir, elements } = scene, n = w * h, random = rng(101 + el.id * 977);
-    const own = new Uint8Array(n), region = new Uint8Array(n); for (let i = 0; i < n; i++) own[i] = labels[i] === el.id ? 1 : 0;
-    // Paint a little behind anything nearer, so no paper shows between elements.
-    const cloud = elements.find(e => e.kind === 'cloud'), reach = blur(Float32Array.from(own), w, h, 7, 2);
-    for (let i = 0; i < n; i++) region[i] = own[i] || (!scene.style.solo && !el.focus && labels[i] > el.id && (reach[i] > .02 || (el.kind === 'sky' && cloud && labels[i] === cloud.id))) ? 1 : 0;
-    const src = spread(planes, own, w, h), dist = distance(region, w, h), rest = REST[el.kind] ?? .5, S = Math.max(W, H) / 1200;
+  // The few colours an area needs. base: the one it uses most. dark and light: for its shading and its light, if it has them. all: every colour group.
+  const luma = c => .3 * c[0] + .59 * c[1] + .11 * c[2], differ = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  function tones(scene, el) {
+    const known = (scene.tones ??= [])[el.id]; if (known) return known; const { planes, labels } = scene, own = []; for (let i = 0; i < labels.length; i++) if (labels[i] === el.id) own.push(i);
+    const every = Math.max(1, Math.floor(own.length / 3000)), px = own.filter((_, i) => i % every === 0).map(i => { const c = planes.map(p => p[i]), lab = [0, 0, 0]; Vision.toLab(...c, lab, 0); return { c, lab }; }).sort((a, b) => a.lab[0] - b.lab[0]); if (!px.length) return scene.tones[el.id] = { base: [128, 128, 128], all: [[128, 128, 128]] };
+    const { as } = Vision.kmeans(Float32Array.from(px.flatMap(p => p.lab)), 3, 6), all = Array.from({ length: 6 }, () => ({ n: 0, c: [0, 0, 0], lab: [0, 0, 0] })); px.forEach((p, i) => { const g = all[as[i]]; g.n++; for (let q = 0; q < 3; q++) { g.c[q] += p.c[q]; g.lab[q] += p.lab[q]; } });
+    const g = all.filter(g => g.n).map(g => ({ n: g.n / px.length, c: g.c.map(v => v / g.n), lab: g.lab.map(v => v / g.n) })), far = (a, b) => Math.hypot(...a.lab.map((v, i) => v - b.lab[i])), use = a => (g.reduce((t, b) => t + b.n * Math.exp(-((far(a, b) / 18) ** 2)), 0) + a.n * .2) * (.5 + a.lab[0] / 100); // near colours count too, and a lighter one is easier to shade than a dark one
+    const base = g.reduce((a, b) => use(b) > use(a) ? b : a), pick = way => g.filter(q => (q.lab[0] - base.lab[0]) * way > 5 && q.n > .03).sort((a, b) => b.n * far(b, base) - a.n * far(a, base))[0]?.c;
+    return scene.tones[el.id] = { base: base.c, dark: pick(-1), light: pick(1), all: g.map(q => q.c) };
+  }
+  // An area is painted in layers, as in a painting class: 0 one flat colour, 1 the shading, 2 the light, 3 blending with smaller strokes.
+  const BLOCK = 24; // how different a colour must be from the base before it gets paint of its own
+  function elementStrokes(scene, el, part) {
+    const { w, h, k, W, H, planes, labels, dir, elements } = scene, n = w * h, random = rng(101 + el.id * 977 + part * 131), rest = REST[el.kind] ?? .5, S = Math.max(W, H) / 1200;
     const st = scene.style, small = (el.area < .02 ? .55 : el.area < .08 ? .75 : 1) * (st.size || 1), sizes = (SIZES[el.kind] || [20, 11, 5.5]).map(s => s * S * small), strokes = [];
-    let prev = null;
-    sizes.forEach((r, layer) => {
-      const lv = src.map(p => blur(p, w, h, Math.max(1, r / k * .45), 2)), step = r * (layer ? 1.05 : .85), layerOut = [];
+    if (scene.ready?.id !== el.id) {
+      const own = new Uint8Array(n), region = new Uint8Array(n); for (let i = 0; i < n; i++) own[i] = labels[i] === el.id ? 1 : 0;
+      // Paint a little behind anything nearer, so no paper shows between elements.
+      const cloud = elements.find(e => e.kind === 'cloud'), reach = blur(Float32Array.from(own), w, h, 7, 2);
+      for (let i = 0; i < n; i++) region[i] = own[i] || (!st.solo && !el.focus && labels[i] > el.id && (reach[i] > .02 || (el.kind === 'sky' && cloud && labels[i] === cloud.id))) ? 1 : 0;
+      const src = spread(planes, own, w, h); scene.ready = { id: el.id, region, dist: distance(region, w, h), levels: sizes.map(r => src.map(p => blur(p, w, h, Math.max(1, r / k * .45), 2))) };
+    }
+    const { region, dist, levels } = scene.ready, { base, all } = tones(scene, el), of = (lv, i) => [lv[0][i], lv[1][i], lv[2][i]];
+    const mixed = c => { let best = base, d = Infinity; for (const t of all) { const q = differ(t, c); if (q < d) { d = q; best = t; } } return c.map((v, q) => v * .4 + best[q] * .6); }; // few colours, so they are easy to mix
+    const J = st.jitter || 1;
+    // want(i, d, R): the colour for this place, or nothing. free: the stroke may cross into other colours.
+    const lay = (r, gap, lv, len, want, { free, lim = 58, vary = 1 } = {}) => {
+      const step = r * gap, out = [];
       for (let gy = step / 2; gy < H + step; gy += step) for (let gx = step / 2; gx < W + step; gx += step) {
-        const x = clamp(gx + (random() - .5) * step, 1, W - 1), y = clamp(gy + (random() - .5) * step, 1, H - 1), i = Math.floor(y / k) * w + Math.floor(x / k);
-        if (!region[i]) continue;
-        const d = dist[i] * k, R = Math.min(r, Math.max(1.8 * S, d * 1.15));
-        if (layer) {
-          const e = Math.abs(lv[0][i] - prev[0][i]) + Math.abs(lv[1][i] - prev[1][i]) + Math.abs(lv[2][i] - prev[2][i]);
-          const edge = d < sizes[layer - 1];
-          if (!(st.dense && layer === 1 && random() < .6) && e < 11 && !(edge && random() < .7) && random() > .13) continue;
-        } else if (R < r * .3) continue;
-        const C = [lv[0][i], lv[1][i], lv[2][i]], lim = layer ? 58 : 85;
-        const ok = (X, Y) => { const j = clamp(Math.floor(Y / k), 0, h - 1) * w + clamp(Math.floor(X / k), 0, w - 1); return region[j] && dist[j] * k > R * .75 && Math.abs(lv[0][j] - C[0]) + Math.abs(lv[1][j] - C[1]) + Math.abs(lv[2][j] - C[2]) < lim; };
-        const J = st.jitter || 1, v = (random() - .5) * (layer === 2 ? 9 : 13) * J;
-        layerOut.push({ pts: trace(scene, x, y, R, ((LENGTH[el.kind] || 5) + layer * 2) * (st.len || 1), dir, rest + (random() - .5) * .35, ok, random), r: R, c: C.map((q, z) => q + v + (random() - .5) * 5 * J * J), seed: random() * 1e9 | 0, knife: st.knife?.includes(el.kind), key: y + (random() - .5) * r * 7 });
+        const x = clamp(gx + (random() - .5) * step, 1, W - 1), y = clamp(gy + (random() - .5) * step, 1, H - 1), i = Math.floor(y / k) * w + Math.floor(x / k); if (!region[i]) continue;
+        const d = dist[i] * k, R = Math.min(r, Math.max(1.8 * S, d * 1.15)), c = want(i, d, R); if (!c) continue; const C = of(lv, i);
+        const ok = (X, Y) => { const j = clamp(Math.floor(Y / k), 0, h - 1) * w + clamp(Math.floor(X / k), 0, w - 1); return region[j] && dist[j] * k > R * .75 && (free || Math.abs(lv[0][j] - C[0]) + Math.abs(lv[1][j] - C[1]) + Math.abs(lv[2][j] - C[2]) < lim); };
+        const v = (random() - .5) * 11 * J * vary;
+        out.push({ pts: trace(scene, x, y, R, len * (st.len || 1), dir, rest + (random() - .5) * .35, ok, random), r: R, c: c.map(q => q + v + (random() - .5) * 5 * J * J * vary), seed: random() * 1e9 | 0, knife: st.knife?.includes(el.kind), key: y + (random() - .5) * r * 7 });
       }
-      layerOut.sort((a, b) => a.key - b.key); strokes.push(...layerOut); prev = lv;
+      out.sort((a, b) => a.key - b.key); strokes.push(...out);
+    };
+    const L = LENGTH[el.kind] || 5, [big, mid, fine] = sizes;
+    if (part === 0) {
+      const flat = { free: true, vary: .22 }; lay(big, .85, levels[0], L, (i, d, R) => R > big * .3 && base, flat); lay(fine, 1.05, levels[0], L, (i, d) => d < big * .75 && base, flat); // the second pass fills corners and narrow parts
+    } else if (part < 3) {
+      const side = c => differ(c, base) > BLOCK && (luma(c) < luma(base)) === (part === 1);
+      lay(big * .8, .9, levels[0], L, (i, d, R) => { const c = of(levels[0], i); return R > big * .25 && side(c) && mixed(c); }, { lim: 85, vary: .6 });
+      lay(mid, 1, levels[1], L + 1, (i, d) => { const c = of(levels[1], i); return side(c) && (d < big || differ(c, of(levels[0], i)) > 14 || random() < .2) && mixed(c); }, { vary: .6 });
+    } else [mid, fine].forEach((r, q) => { // only where the colours are not right yet
+      const lv = levels[q + 1]; lay(r, 1.05, lv, L + 2 + q * 2, (i, d) => {
+        const c = of(lv, i), was = q ? of(levels[1], i) : differ(c, base) > BLOCK ? mixed(c) : base; return (st.dense && !q && random() < .6) || differ(c, was) > 11 || (d < sizes[q] && random() < .7) || random() < .13 ? c : null;
+      });
     });
     return strokes;
   }
@@ -154,18 +176,22 @@ const Painter = (() => {
   // How long a mark takes compared with the others of its batch. A big stroke takes longer, so every layer gets its share of the time.
   const effort = s => (s.r || s.size || 1) ** 2;
   const share = (marks, s) => effort(s) / (marks.effort ??= marks.reduce((t, m) => t + effort(m), 0) / marks.length);
-  // Put marks in the order a hand would make them: sweeping back and forth, band by band, so new paint appears at the tip of the tool.
+  // Put marks in the order a hand would make them: one area after another, and inside it back and forth, band by band, so new paint appears at the tip of the tool.
   // Planners return layers, each sorted by key. A layer stays whole, so what lies on top does not change. Outlines and cut paper keep their own order.
-  function sweep(marks) {
+  function sweep(marks, W, H) {
     if (!marks.length || marks[0].key === undefined || marks[0].loops) return marks; const out = []; let from = 0;
     for (let i = 1; i <= marks.length; i++) {
       if (i < marks.length && marks[i].key >= marks[i - 1].key) continue;
       const layer = marks.slice(from, i).map(s => { const p = tip(s, .5), r = s.r || s.size || 0; return { s, x: p[0] + ((s.seed || 0) % 97 / 97 - .5) * r * 3, y: p[1] }; }); from = i;
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const m of layer) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
-      const band = Math.max(6, Math.round(layer.length * Math.sqrt(.015 * clamp((x1 - x0 + 1) / (y1 - y0 + 1), .2, 5))));
-      for (let a = 0, way = 1; a < layer.length; a += band, way = -way) for (const m of layer.slice(a, a + band).sort((p, q) => (p.x - q.x) * way)) {
+      // Areas are about a third of the picture wide. The hand goes through a row of them one way, and through the next row the other way.
+      const cell = Math.max(W, H) * .3, nx = Math.max(1, Math.round(W / cell)), ny = Math.max(1, Math.round(H / cell)), areas = new Map(); for (const m of layer) { const wave = Math.sin(m.x / cell * 5 + m.y / cell * 3) * .09, a = clamp(Math.floor((m.x / W + wave / nx) * nx), 0, nx - 1), b = clamp(Math.floor((m.y / H - wave / ny) * ny), 0, ny - 1), id = b * nx + (b % 2 ? nx - 1 - a : a); if (!areas.has(id)) areas.set(id, []); areas.get(id).push(m); }
+      for (const [, area] of [...areas].sort((p, q) => p[0] - q[0])) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const m of area) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
+      const band = Math.max(6, Math.round(area.length * Math.sqrt(.015 * clamp((x1 - x0 + 1) / (y1 - y0 + 1), .2, 5))));
+      for (let a = 0, way = 1; a < area.length; a += band, way = -way) for (const m of area.slice(a, a + band).sort((p, q) => (p.x - q.x) * way)) {
         if (m.s.pts) { const p = m.s.pts, dx = p[p.length - 1][0] - p[0][0], dy = p[p.length - 1][1] - p[0][1]; m.s.back = Math.abs(dx) > Math.abs(dy) * .3 ? dx * way < 0 : dy < 0; } // stroke with the sweep; upright strokes go down
         out.push(m.s);
+      }
       }
     }
     return out;
@@ -225,5 +251,5 @@ const Painter = (() => {
     for (let i = 0; i < im.data.length; i += 4) { const v = (random() - .5) * 9; im.data[i] += v; im.data[i + 1] += v; im.data[i + 2] += v; }
     ctx.putImageData(im, 0, 0);
   }
-  return { directions, sharpen, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, tip, part, width, sweep, share, paper, rng, trace, path, css, brush, REST };
+  return { directions, sharpen, tones, luma, differ, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, tip, part, width, sweep, share, paper, rng, trace, path, css, brush, REST };
 })();

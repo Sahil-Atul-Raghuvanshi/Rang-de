@@ -104,10 +104,11 @@ summary { list-style: none; cursor: pointer; } summary::-webkit-details-marker {
 .style img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 12px; margin-bottom: 6px; }
 .style:hover { background: #fff; } .style[aria-pressed=true] { background: var(--shade); color: #fff; }
 #frame { position: relative; box-sizing: content-box; border: 10px solid #fff; border-radius: 4px; box-shadow: 0 24px 60px -18px color-mix(in srgb, var(--shade) 45%, #161a2b55), 0 2px 8px #161a2b1a; }
+#window { position: relative; width: 100%; height: 100%; overflow: hidden; } #board { position: relative; width: 100%; height: 100%; transform-origin: 0 0; transition: transform .6s var(--out); } #board.near { transition: none; will-change: transform; }
 #frame canvas, #peek { display: block; width: 100%; height: 100%; }
 #peek { position: absolute; inset: 0; object-fit: cover; }
-#brush { position: absolute; z-index: 1; left: 0; top: 0; width: 40px; height: 160px; overflow: visible; transform-origin: 20px 2px; opacity: 0; pointer-events: none; transition: opacity .25s; filter: drop-shadow(5px 8px 5px #161a2b55); }
-#brush.on { opacity: 1; } #wet { position: absolute; inset: 0; pointer-events: none; }
+#frame #brush { position: absolute; z-index: 1; left: 0; top: 0; opacity: 0; pointer-events: none; transition: opacity .25s; filter: drop-shadow(8px 13px 9px #161a2b52); }
+#frame #brush.on { opacity: 1; } #wet { position: absolute; inset: 0; pointer-events: none; }
 #busy { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; background: #ffffffc9; }
 #busy p { width: 100%; font: 600 21px/1.25 Bricolage, sans-serif; }
 #busy i { width: 16px; height: 16px; border-radius: 50%; background: var(--shade); animation: bob .7s infinite alternate ease-in-out; } #busy i:nth-child(2) { animation-delay: .18s; } #busy i:nth-child(3) { animation-delay: .36s; }
@@ -119,12 +120,15 @@ body.drop::after { content: ''; position: fixed; inset: 10px; border: 3px dashed
 #name:hover:not(:read-only), #name:focus { border-color: var(--soft); outline: none; }
 #tip { margin: 8px 0 18px; color: var(--soft); }
 #funny { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-bottom: 8px; font-weight: 600; font-size: 15px; white-space: nowrap; cursor: pointer; } #funny[hidden] { display: none; } #funny input { flex: 1; min-width: 0; accent-color: var(--shade); }
+#layers { list-style: none; display: flex; gap: 4px; padding: 0; margin-top: 12px; } #layers li { flex: 1 1 auto; padding-top: 6px; border-top: 4px solid var(--line); font-size: 13px; line-height: 1.3; color: var(--soft); } #layers [data-done='true'] { border-color: color-mix(in srgb, var(--shade) 45%, #fff); } #layers [aria-current] { border-color: var(--shade); color: var(--ink); font-weight: 600; }
+#layerTip { margin-top: 10px; font-weight: 600; line-height: 1.4; } #mixes b { display: block; font-weight: 600; } #mixes [data-on='true'] i { outline: 3px solid var(--shade); outline-offset: 2px; }
 #recipe > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--line); font-weight: 600; font-size: 15px; } #dots { display: flex; margin-left: auto; } #dots i { width: 22px; height: 22px; margin-left: -6px; border-radius: 50%; border: 2px solid #fff; } #recipe[open] #dots { visibility: hidden; }
 #mixes { list-style: none; padding: 0; } #mixes li { display: flex; gap: 12px; align-items: center; margin-top: 10px; font-size: 15px; line-height: 1.3; }
 #mixes i { flex: none; width: 36px; height: 36px; border-radius: 10px; box-shadow: inset 0 0 0 1px #161a2b26; }
 #note { margin-top: 12px; } #note:empty { display: none; }
 /* Set by app.js when the panel is short, from 1 (a little tighter) to 4 (as small as it stays readable) */
 #lesson:is([data-tight='1'], [data-tight='2'], [data-tight='3'], [data-tight='4']) { padding-block: 12px 6px; } #lesson:is([data-tight='1'], [data-tight='2'], [data-tight='3'], [data-tight='4']) :is(#tip) { margin: 4px 0 10px; line-height: 1.4; }
+#lesson:is([data-tight='2'], [data-tight='3'], [data-tight='4']) { #layers { margin-top: 6px; } #layerTip { margin-top: 6px; font-size: 14px; line-height: 1.3; } #mixes b { display: inline; margin-right: 6px; } } #lesson[data-tight='4'] :is(#layerTip, #layers li) { font-size: 12.5px; }
 #lesson:is([data-tight='2'], [data-tight='3'], [data-tight='4']) { #name { font-size: 24px; } #tip { font-size: 15px; } summary { min-height: 40px; } #tool { font-size: 15px; } #mixes li { margin-top: 6px; font-size: 14px; line-height: 1.2; } #mixes i { width: 30px; height: 30px; border-radius: 8px; } #note { margin-top: 6px; font-size: 13px; line-height: 1.3; } }
 #lesson:is([data-tight='3'], [data-tight='4']) { padding-block: 6px 2px; #name { font-size: 21px; padding: 0; } #tip { font-size: 14px; line-height: 1.3; margin: 2px 0 6px; } summary { min-height: 32px; } #tool { font-size: 14px; line-height: 1.3; } #mixes li { margin-top: 4px; font-size: 13px; } #mixes i { width: 24px; height: 24px; border-radius: 6px; } }
 #lesson[data-tight='4'] { #note { display: none; } #tip { font-size: 13px; } #tool { font-size: 13px; } summary { min-height: 28px; } #mixes li { margin-top: 2px; gap: 8px; font-size: 12px; line-height: 1.1; } #mixes i { width: 20px; height: 20px; } }
@@ -159,7 +163,7 @@ dialog h2 { font-size: 28px; } dialog .row { flex-wrap: wrap; } dialog .row .btn
   main { grid-template: minmax(0, 1fr) auto minmax(0, auto) / minmax(0, 1fr); gap: 10px; padding: 4px 12px max(12px, env(safe-area-inset-bottom)); } #frame { border-width: 6px; } dialog .card { padding: 20px; }
   #panel { grid-area: 3 / 1; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; column-gap: 8px; height: clamp(346px, 50dvh, 390px); padding: 12px; } #lesson, #controls { grid-column: 1 / -1; } #workSheet { grid-area: 1 / 2; margin: 0; padding-inline: 14px; font-size: 14px; } #stepsMenu .sheet { right: auto; width: calc(100vw - 48px); } .style img { aspect-ratio: 2; } #lesson { padding: 12px 4px 8px; } #stepsMenu .sheet { top: auto; bottom: calc(100% + 8px); }
 }
-@media (prefers-reduced-motion: reduce) { :root, .btn, .thumb { transition: none; } .slide *, .slide::before, .slide, #about * { animation: none !important; } .slide.was { visibility: hidden; } #busy i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root, .btn, .thumb, #board { transition: none; } .slide *, .slide::before, .slide, #about * { animation: none !important; } .slide.was { visibility: hidden; } #busy i { animation: none; } }
 
 @media (max-width: 350px) { #home span { position: absolute; clip-path: inset(50%); } }
 
@@ -175,6 +179,7 @@ dialog h2 { font-size: 28px; } dialog .row { flex-wrap: wrap; } dialog .row .btn
   #sheet .colours li { display: flex; align-items: center; gap: 3mm; padding: .8mm 0; } #sheet .colours i { flex: none; width: 7mm; height: 7mm; border: .2mm solid #777; border-radius: 1mm; }
   #sheet .trace { page: auto; } #sheet .trace.wide { page: wide; width: auto; } #sheet .drawing { max-width: 100%; margin: 4mm auto 0; } #sheet svg { display: block; width: 100%; } #sheet svg :is(path, rect) { fill: none; stroke: #777; stroke-width: 1; stroke-linejoin: round; } #sheet svg .inner { stroke: #aaa; stroke-width: .7; }
   #sheet circle { fill: #fff; stroke: #000; stroke-width: .7; } #sheet text { font: 600 12px Figtree, sans-serif; text-anchor: middle; }
+  #sheet .layers { margin-bottom: 5mm; } #sheet .layers li { padding: .5mm 0; }
   #sheet .steps > p { margin-bottom: 3mm; } #sheet .steps li { break-inside: avoid; } #sheet ol > li { display: flex; gap: 5mm; padding: 4mm 0; border-top: .2mm solid #bbb; } #sheet ol > li > b { flex: none; width: 9mm; height: 9mm; display: grid; place-items: center; border: .3mm solid #000; border-radius: 50%; } #sheet .tool { font-weight: 600; } #sheet .steps .colours { margin-top: 1.5mm; }
 }
 /* Phones: the step list stays on screen, and on short ones the style row drops its pictures so the painting gets the room. */
