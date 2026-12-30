@@ -107,7 +107,7 @@ summary { list-style: none; cursor: pointer; } summary::-webkit-details-marker {
 #frame canvas, #peek { display: block; width: 100%; height: 100%; }
 #peek { position: absolute; inset: 0; object-fit: cover; }
 #brush { position: absolute; z-index: 1; left: 0; top: 0; width: 40px; height: 160px; overflow: visible; transform-origin: 20px 2px; opacity: 0; pointer-events: none; transition: opacity .25s; filter: drop-shadow(5px 8px 5px #161a2b55); }
-#brush.on { opacity: 1; }
+#brush.on { opacity: 1; } #wet { position: absolute; inset: 0; pointer-events: none; }
 #busy { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; background: #ffffffc9; }
 #busy p { width: 100%; font: 600 21px/1.25 Bricolage, sans-serif; }
 #busy i { width: 16px; height: 16px; border-radius: 50%; background: var(--shade); animation: bob .7s infinite alternate ease-in-out; } #busy i:nth-child(2) { animation-delay: .18s; } #busy i:nth-child(3) { animation-delay: .36s; }

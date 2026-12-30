@@ -34,7 +34,7 @@ const Gallery = (() => {
   // The steps file is a small picture in which every part of the painting has its own grey value.
   async function open(p) {
     const [image, steps] = await Promise.all([picture(`assets/gallery/${p.id}.jpg`), picture(`assets/gallery/${p.id}-steps.png`)]);
-    const c = document.createElement('canvas'); c.width = steps.naturalWidth; c.height = steps.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(steps, 0, 0);
+    const c = document.createElement('canvas'); c.width = Math.round(steps.naturalWidth / 2) * 2; c.height = Math.round(steps.naturalHeight / 2) * 2; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(steps, 0, 0, c.width, c.height); // even sizes, like the canvas
     const d = x.getImageData(0, 0, c.width, c.height).data, labels = new Uint8Array(c.width * c.height); for (let i = 0; i < labels.length; i++) labels[i] = Math.min(p.steps.length - 1, Math.round(d[i * 4] / 12));
     return { image, known: { labels, meta: p.steps.map(s => ({ ...s })), order: p.order || [], focus: p.focus || 0 } };
   }

@@ -34,5 +34,13 @@ const Tools = (() => {
     return fine || ['person', 'animal', 'flower', 'cloud', 'tree', 'object'].includes(kind) ? 'round' : 'flat';
   }
   const SOUND = { flat: 'wide', round: 'fine', liner: 'fine', knife: 'knife', pencil: 'pencil', colour: 'pencil', gelpen: 'pencil', oilpastel: 'pastel', softpastel: 'pastel', eraser: 'rub', scissors: 'scissors', tweezers: 'tile' };
-  return { draw: (style, kind) => DRAW[pick(style, kind)](), sound: (style, kind) => SOUND[pick(style, kind)] };
+  // Match the tool to the stroke. SIZE: how wide its working end is drawn, then the smallest and largest scale that still looks like the tool.
+  const SIZE = { flat: [22, .4, 1.8], round: [10, .45, 1.4], liner: [5, .42, 1.2], knife: [20, .35, 1.8], pencil: [5, .5, 1.3], colour: [5, .5, 1.5], gelpen: [4, .5, 1.2], oilpastel: [20, .3, 1.7], softpastel: [20, .3, 1.7], eraser: [18, .35, 1.3], scissors: [110, .45, 1.2], tweezers: [18, .3, 1.8] };
+  // width: of the stroke, in the units of the drawings. held: the tool in use, which is kept when the width is close to a border.
+  function fit(style, kind, width, held) {
+    let name = kind === 'varnish' ? 'liner' : pick(style, kind);
+    if (['flat', 'round', 'liner'].includes(name)) { const edge = (at, big) => width > at * (big.includes(held) ? .8 : 1.2); name = edge(13, ['flat']) ? 'flat' : edge(5, ['flat', 'round']) ? 'round' : 'liner'; }
+    const [end, min, max] = SIZE[name]; return { name, scale: Vision.clamp(width / end, min, max) };
+  }
+  return { fit, art: name => DRAW[name](), draw: (style, kind) => DRAW[pick(style, kind)](), sound: (style, kind) => SOUND[pick(style, kind)] };
 })();

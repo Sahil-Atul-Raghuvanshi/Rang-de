@@ -139,7 +139,18 @@ const Painter = (() => {
   }
 
   // Where the tool ends up after a mark: this is where its tip is shown.
-  const tip = s => s.pts ? s.pts[s.pts.length - 1] : s.loops ? s.loops[0][0] : [s.x, s.y];
+  // f: how much of the mark is done. A mark with `back` runs from its last point to its first.
+  function tip(s, f = 1) {
+    const p = s.pts || s.loops?.[0]; if (!p) return [s.x, s.y]; if (p.length < 2) return p[0]; const n = s.pts ? p.length - 1 : p.length, at = (s.back ? 1 - f : f) * n, i = Math.min(Math.floor(at), n - 1), a = p[i], b = p[(i + 1) % p.length], q = at - i;
+    return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q];
+  }
+  function part(s, f) { // the first part of a stroke, for showing it while it grows
+    const n = s.pts.length - 1, end = tip(s, f); return { ...s, pts: s.back ? [end, ...s.pts.slice(Math.floor((1 - f) * n) + 1)] : [...s.pts.slice(0, Math.ceil(f * n)), end] };
+  }
+  function width(s) { // how wide a mark is. For cut paper, how large the piece is.
+    if (s.pencil) return s.S * 2; if (s.crack) return s.lw; if (!s.loops) return s.r ? s.r * 2 : s.size;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of s.loops[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0);
+  }
   // How long a mark takes compared with the others of its batch. A big stroke takes longer, so every layer gets its share of the time.
   const effort = s => (s.r || s.size || 1) ** 2;
   const share = (marks, s) => effort(s) / (marks.effort ??= marks.reduce((t, m) => t + effort(m), 0) / marks.length);
@@ -149,10 +160,13 @@ const Painter = (() => {
     if (!marks.length || marks[0].key === undefined || marks[0].loops) return marks; const out = []; let from = 0;
     for (let i = 1; i <= marks.length; i++) {
       if (i < marks.length && marks[i].key >= marks[i - 1].key) continue;
-      const layer = marks.slice(from, i).map(s => { const p = tip(s), r = s.r || s.size || 0; return { s, x: p[0] + ((s.seed || 0) % 97 / 97 - .5) * r * 3, y: p[1] }; }); from = i;
+      const layer = marks.slice(from, i).map(s => { const p = tip(s, .5), r = s.r || s.size || 0; return { s, x: p[0] + ((s.seed || 0) % 97 / 97 - .5) * r * 3, y: p[1] }; }); from = i;
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const m of layer) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
       const band = Math.max(6, Math.round(layer.length * Math.sqrt(.015 * clamp((x1 - x0 + 1) / (y1 - y0 + 1), .2, 5))));
-      for (let a = 0, way = 1; a < layer.length; a += band, way = -way) for (const m of layer.slice(a, a + band).sort((p, q) => (p.x - q.x) * way)) out.push(m.s);
+      for (let a = 0, way = 1; a < layer.length; a += band, way = -way) for (const m of layer.slice(a, a + band).sort((p, q) => (p.x - q.x) * way)) {
+        if (m.s.pts) { const p = m.s.pts, dx = p[p.length - 1][0] - p[0][0], dy = p[p.length - 1][1] - p[0][1]; m.s.back = Math.abs(dx) > Math.abs(dy) * .3 ? dx * way < 0 : dy < 0; } // stroke with the sweep; upright strokes go down
+        out.push(m.s);
+      }
     }
     return out;
   }
@@ -211,5 +225,5 @@ const Painter = (() => {
     for (let i = 0; i < im.data.length; i += 4) { const v = (random() - .5) * 9; im.data[i] += v; im.data[i + 1] += v; im.data[i + 2] += v; }
     ctx.putImageData(im, 0, 0);
   }
-  return { directions, sharpen, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, tip, sweep, share, paper, rng, trace, path, css, brush, REST };
+  return { directions, sharpen, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, tip, part, width, sweep, share, paper, rng, trace, path, css, brush, REST };
 })();

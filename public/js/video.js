@@ -1,14 +1,13 @@
 // Makes an MP4 of the painting being painted, brush included. Frames are drawn and encoded one by one in the browser,
-// so the film has exactly the length that was asked for, however fast or slow the device is.
+// so the film is exactly as large as the canvas and has exactly the length that was asked for, however fast or slow the device is.
 const Film = (() => {
-  const FPS = 30, LONG = 1080, TIP = [20, 2], BOX = [64, 176], PAD = 12; // drawing size of a tool, with room for its outline
+  const FPS = 30, TIP = [20, 2], BOX = [64, 176], PAD = 12; // drawing size of a tool, with room for its outline
   const rest = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); }); // not slowed down in a background tab
-  const even = v => Math.round(v / 2) * 2;
 
   async function codec(width, height, seconds) {
     if (!('VideoEncoder' in self)) return null;
-    for (const [c, name] of [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42e028', 'avc'], ['vp09.00.40.08', 'vp9']]) {
-      const config = { codec: c, width, height, bitrate: seconds > 30 ? 6e6 : 8e6, framerate: FPS }; try { if ((await VideoEncoder.isConfigSupported(config)).supported) return { config, name }; } catch { /* try the next one */ }
+    for (const [c, name] of [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['avc1.42e033', 'avc'], ['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42e028', 'avc'], ['vp09.00.51.08', 'vp9']]) {
+      const config = { codec: c, width, height, bitrate: seconds > 30 ? 7e6 : 11e6, framerate: FPS }; try { if ((await VideoEncoder.isConfigSupported(config)).supported) return { config, name }; } catch { /* try the next one */ }
     }
     return null;
   }
@@ -34,24 +33,22 @@ const Film = (() => {
     return rgb => { for (let i = 0; i < a.length; i += 4) { for (let c = 0; c < 3; c++) out.data[i + c] = a[i + c] + (b[i + c] - a[i + c]) * rgb[c] / 255; out.data[i + 3] = a[i + 3]; } x.putImageData(out, 0, 0); return cv; };
   }
 
-  // source: the canvas being painted. play(frame): paints everything and calls frame({ point, colour, markup, sound }) as often as `frames` says.
-  async function make({ source, seconds, tint, sound, play, progress, stopped }) {
-    const r = source.width / source.height, pw = r >= 1 ? LONG : LONG * r, ph = r >= 1 ? LONG / r : LONG, gap = LONG * .075, W = even(pw + gap * 2), H = even(ph + gap * 2), k = pw / source.width;
+  // source: the canvas being painted. over: the stroke being made, on top of it. play(frame): paints everything and calls frame({ point, width, style, kind, colour, sound }) as often as `frames` says.
+  async function make({ source, over, seconds, sound, play, progress, stopped }) {
+    const W = source.width, H = source.height;
     const found = await codec(W, H, seconds); if (!found) throw Object.assign(new Error('No video encoder'), { name: 'NoEncoder' });
     const speech = sound ? await voice() : null, { Muxer, ArrayBufferTarget } = Mp4Muxer, target = new ArrayBufferTarget(), muxer = new Muxer({ target, video: { codec: found.name, width: W, height: H, frameRate: FPS }, ...(speech && { audio: { codec: speech.name, numberOfChannels: 1, sampleRate: RATE } }), fastStart: 'in-memory' });
     const chunks = [], cues = []; let failed = null, quiet = 0; const enc = new VideoEncoder({ output: (c, m) => chunks.push([c.timestamp, () => muxer.addVideoChunk(c, m)]), error: e => failed = e }); enc.configure(found.config);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), wall = document.createElement('canvas'); wall.width = W; wall.height = H; const y = wall.getContext('2d');
-    y.fillStyle = '#fbfcfe'; y.fillRect(0, 0, W, H); [[0, 0, tint[0]], [W, H, tint[1]]].forEach(([a, b, c]) => { const g = y.createRadialGradient(a, b, 0, a, b, Math.hypot(W, H) * .8); g.addColorStop(0, c); g.addColorStop(1, c + '00'); y.fillStyle = g; y.fillRect(0, 0, W, H); });
-    y.shadowColor = 'rgba(24,30,52,.32)'; y.shadowBlur = 34; y.shadowOffsetY = 14; y.fillStyle = '#fff'; y.fillRect(gap, gap, pw, ph);
-    const total = seconds * FPS, hold = Math.round(FPS * 2), size = LONG / 640, tools = new Map(); let n = 0;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const total = seconds * FPS, hold = Math.round(FPS * 2), size = Math.max(W, H) / 860, tools = new Map(), CRISP = 1.6; let n = 0, held = {};
     x.imageSmoothingQuality = 'high';
     async function frame(now) {
       if (stopped()) throw Object.assign(new Error('Stopped'), { name: 'AbortError' }); if (failed) throw failed;
-      x.drawImage(wall, 0, 0); x.drawImage(source, gap, gap, pw, ph);
+      x.drawImage(source, 0, 0); x.drawImage(over, 0, 0);
       if (now) { // the tip is exactly where the newest stroke ends
-        const tip = [gap + now.point[0] * k, gap + now.point[1] * k];
-        if (!tools.has(now.markup)) tools.set(now.markup, await tool(now.markup, size)); const im = tools.get(now.markup)(now.colour);
-        x.save(); x.translate(...tip); x.rotate(-34 * Math.PI / 180); x.shadowColor = 'rgba(20,24,40,.35)'; x.shadowBlur = 12; x.shadowOffsetX = 10; x.shadowOffsetY = 14; x.drawImage(im, -(TIP[0] + PAD) * size, -(TIP[1] + PAD / 2) * size); x.restore();
+        const fit = Tools.fit(now.style, now.kind, now.width / size, held.name); if (fit.name === held.name) fit.scale = held.scale + (fit.scale - held.scale) * .5; held = fit;
+        if (!tools.has(fit.name)) tools.set(fit.name, await tool(Tools.art(fit.name), size * CRISP)); const im = tools.get(fit.name)(now.colour), z = fit.scale / CRISP;
+        x.save(); x.translate(...now.point); x.rotate(-34 * Math.PI / 180); x.scale(z, z); x.shadowColor = 'rgba(20,24,40,.35)'; x.shadowBlur = 12; x.shadowOffsetX = 10; x.shadowOffsetY = 14; x.drawImage(im, -(TIP[0] + PAD) * size * CRISP, -(TIP[1] + PAD / 2) * size * CRISP); x.restore();
       }
       if (now?.sound && n / FPS >= quiet) { cues.push([n / FPS, now.sound]); quiet = n / FPS + Sound.gap(now.sound); }
       const f = new VideoFrame(cv, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(f, { keyFrame: n % (FPS * 2) === 0 }); f.close(); n++;
