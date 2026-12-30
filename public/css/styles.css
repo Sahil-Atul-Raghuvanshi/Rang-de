@@ -4,7 +4,7 @@
 @property --wash-a { syntax: '<color>'; inherits: true; initial-value: #bcd3ff; }
 @property --wash-b { syntax: '<color>'; inherits: true; initial-value: #ffe9a8; }
 @property --shade { syntax: '<color>'; inherits: true; initial-value: #1f4fa8; }
-:root { --paper: #fbfcfe; --ink: #161a2b; --soft: #4d5368; --line: #161a2b1f; --glass: #ffffffb8; --out: cubic-bezier(.2, .8, .2, 1); color-scheme: light; transition: --wash-a 1s, --wash-b 1s, --shade 1s; }
+:root { --paper: #fbfcfe; --ink: #161a2b; --soft: #4d5368; --line: #161a2b1f; --glass: #ffffffb8; --out: cubic-bezier(.2, .8, .2, 1); color-scheme: only light; transition: --wash-a 1s, --wash-b 1s, --shade 1s; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
