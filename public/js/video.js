@@ -43,13 +43,13 @@ const Film = (() => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), wall = document.createElement('canvas'); wall.width = W; wall.height = H; const y = wall.getContext('2d');
     y.fillStyle = '#fbfcfe'; y.fillRect(0, 0, W, H); [[0, 0, tint[0]], [W, H, tint[1]]].forEach(([a, b, c]) => { const g = y.createRadialGradient(a, b, 0, a, b, Math.hypot(W, H) * .8); g.addColorStop(0, c); g.addColorStop(1, c + '00'); y.fillStyle = g; y.fillRect(0, 0, W, H); });
     y.shadowColor = 'rgba(24,30,52,.32)'; y.shadowBlur = 34; y.shadowOffsetY = 14; y.fillStyle = '#fff'; y.fillRect(gap, gap, pw, ph);
-    const total = seconds * FPS, hold = Math.round(FPS * 2), size = LONG / 640, tools = new Map(); let n = 0, tip = null;
+    const total = seconds * FPS, hold = Math.round(FPS * 2), size = LONG / 640, tools = new Map(); let n = 0;
     x.imageSmoothingQuality = 'high';
     async function frame(now) {
       if (stopped()) throw Object.assign(new Error('Stopped'), { name: 'AbortError' }); if (failed) throw failed;
       x.drawImage(wall, 0, 0); x.drawImage(source, gap, gap, pw, ph);
-      if (now) { // the hand glides towards the newest stroke instead of jumping to it
-        const goal = [gap + now.point[0] * k, gap + now.point[1] * k]; tip = tip ? tip.map((v, i) => v + (goal[i] - v) * .3) : goal;
+      if (now) { // the tip is exactly where the newest stroke ends
+        const tip = [gap + now.point[0] * k, gap + now.point[1] * k];
         if (!tools.has(now.markup)) tools.set(now.markup, await tool(now.markup, size)); const im = tools.get(now.markup)(now.colour);
         x.save(); x.translate(...tip); x.rotate(-34 * Math.PI / 180); x.shadowColor = 'rgba(20,24,40,.35)'; x.shadowBlur = 12; x.shadowOffsetX = 10; x.shadowOffsetY = 14; x.drawImage(im, -(TIP[0] + PAD) * size, -(TIP[1] + PAD / 2) * size); x.restore();
       }

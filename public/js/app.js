@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id), cv = $('paint'), ctx = cv.getContext('2d', { willReadFrequently: true });
-  const PACE = [120, 60, 30, 15, 6];
+  const PACE = [180, 90, 45, 20, 8];
   let scene, base, length = 1, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
 
   // ---------- recognition models ----------
@@ -98,7 +98,8 @@
       { name: 'Highlights', kind: 'finish', secs: 5 * T, batches: [() => (style.lights || Painter.highlightStrokes)(scene)] }
     ];
     if (likeness.length) { let at = 1; steps.forEach((s, i) => { if (s.el?.focus) at = i + 1; else if (!subject.size && s.kind === 'details') at = i; }); steps.splice(at, 0, { name: faces.length > 1 ? 'Faces' : 'Face details', kind: 'face', secs: 6 * T, batches: likeness }); }
-    base.title ||= faces.length ? 'Portrait' : a.elements.find(e => e.focus)?.name || 'Untitled'; length = steps.reduce((t, s) => t + s.secs, 0);
+    base.title ||= faces.length ? 'Portrait' : a.elements.find(e => e.focus)?.name || 'Untitled'; for (const s of steps) s.batches = s.batches.map(f => () => Painter.sweep(f()));
+    length = steps.reduce((t, s) => t + s.secs, 0);
     $('order').textContent = a.subject ? 'Main subject first, then back to the background' : 'From the farthest to the nearest';
     snaps = [ctx.getImageData(0, 0, scene.W, scene.H)];
     $('steps').replaceChildren(...steps.map((s, i) => { const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('i'), t = document.createElement('span'); b.type = 'button'; t.textContent = s.name; d.textContent = i + 1; b.append(d, t); b.onclick = () => jump(i, true); li.append(b); s.btn = b; s.label = t; return li; }));
@@ -141,7 +142,7 @@
     if (!playing) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
     const s = steps[cur]; budget += ops.length / (s.secs / s.batches.length) * dt * length / PACE[$('speed').value]; // PACE: seconds for the whole picture, however many steps it has
     // Never let one frame draw for so long that the page stutters.
-    const t0 = performance.now(); let op; while (budget >= 1 && !stepDone() && performance.now() - t0 < 24) { const c = Math.min(budget, 12) | 0; op = advance(c) || op; budget -= c; } budget = Math.min(budget, 400);
+    const t0 = performance.now(); let op; while (budget > 0 && !stepDone() && performance.now() - t0 < 24) { const s = advance(1); if (!s) break; op = s; budget -= Painter.share(ops, s); } budget = Math.min(budget, 400);
     if (op) { moveBrush(op); Sound.work(Tools.sound(style, s.kind)); }
     if (stepDone()) {
       snaps[cur + 1] ??= ctx.getImageData(0, 0, scene.W, scene.H);
@@ -152,7 +153,7 @@
     raf = requestAnimationFrame(tick);
   }
   function moveBrush(op) {
-    const p = op.pts ? op.pts[op.pts.length - 1] : op.loops ? op.loops[0][0] : [op.x, op.y], b = $('brush'), sc = $('frame').clientWidth / scene.W; b.classList.add('on'); b.style.setProperty('--c', op.pencil ? '#5b5663' : `rgb(${op.c.map(v => Vision.clamp(v, 0, 255) | 0)})`);
+    const p = Painter.tip(op), b = $('brush'), sc = $('frame').clientWidth / scene.W; b.classList.add('on'); b.style.setProperty('--c', op.pencil ? '#5b5663' : `rgb(${op.c.map(v => Vision.clamp(v, 0, 255) | 0)})`);
     b.style.transform = `translate(${p[0] * sc - 20}px,${p[1] * sc - 2}px) rotate(-34deg)`;
   }
   // ---------- the ending ----------
@@ -220,9 +221,9 @@
           const all = steps.reduce((t, s) => t + s.secs, 0); let due = 0, shot = 0, op = null, point = null;
           for (let i = 0; i < steps.length; i++) { enter(i); const s = steps[i], markup = Tools.draw(style, s.kind);
             for (;;) {
-              due += frames * s.secs / all / s.batches.length; const from = shot, end = i === steps.length - 1 && batch === s.batches.length - 1 ? frames : Math.min(frames, Math.round(due)), count = end - from;
-              for (; shot < end; shot++) { const goal = Math.round(ops.length * (shot - from + 1) / count); while (pos < goal) { op = ops[pos++]; Painter.draw(ctx, op, style); }
-                if (op) { point = op.pts ? op.pts[op.pts.length - 1] : op.loops ? op.loops[0][0] : [op.x, op.y]; } await frame(point && { point, markup, sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); }
+              due += frames * s.secs / all / s.batches.length; const from = shot; let spent = 0; const end = i === steps.length - 1 && batch === s.batches.length - 1 ? frames : Math.min(frames, Math.round(due)), count = end - from;
+              for (; shot < end; shot++) { const goal = ops.length * (shot - from + 1) / count; while (pos < ops.length && (spent < goal - 1e-6 || shot === end - 1)) { op = ops[pos++]; spent += Painter.share(ops, op); Painter.draw(ctx, op, style); }
+                if (op) point = Painter.tip(op); await frame(point && { point, markup, sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); }
               while (pos < ops.length) Painter.draw(ctx, op = ops[pos++], style); // a very short part gets no frame of its own
               if (batch >= s.batches.length - 1) break; ops = s.batches[++batch](); pos = 0;
             }

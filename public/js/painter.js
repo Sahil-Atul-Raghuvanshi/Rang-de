@@ -138,6 +138,25 @@ const Painter = (() => {
     return out.sort((a, b) => a.key - b.key);
   }
 
+  // Where the tool ends up after a mark: this is where its tip is shown.
+  const tip = s => s.pts ? s.pts[s.pts.length - 1] : s.loops ? s.loops[0][0] : [s.x, s.y];
+  // How long a mark takes compared with the others of its batch. A big stroke takes longer, so every layer gets its share of the time.
+  const effort = s => (s.r || s.size || 1) ** 2;
+  const share = (marks, s) => effort(s) / (marks.effort ??= marks.reduce((t, m) => t + effort(m), 0) / marks.length);
+  // Put marks in the order a hand would make them: sweeping back and forth, band by band, so new paint appears at the tip of the tool.
+  // Planners return layers, each sorted by key. A layer stays whole, so what lies on top does not change. Outlines and cut paper keep their own order.
+  function sweep(marks) {
+    if (!marks.length || marks[0].key === undefined || marks[0].loops) return marks; const out = []; let from = 0;
+    for (let i = 1; i <= marks.length; i++) {
+      if (i < marks.length && marks[i].key >= marks[i - 1].key) continue;
+      const layer = marks.slice(from, i).map(s => { const p = tip(s), r = s.r || s.size || 0; return { s, x: p[0] + ((s.seed || 0) % 97 / 97 - .5) * r * 3, y: p[1] }; }); from = i;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const m of layer) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
+      const band = Math.max(6, Math.round(layer.length * Math.sqrt(.015 * clamp((x1 - x0 + 1) / (y1 - y0 + 1), .2, 5))));
+      for (let a = 0, way = 1; a < layer.length; a += band, way = -way) for (const m of layer.slice(a, a + band).sort((p, q) => (p.x - q.x) * way)) out.push(m.s);
+    }
+    return out;
+  }
+
   const css = (c, d, a) => `rgba(${clamp(c[0] + d, 0, 255) | 0},${clamp(c[1] + d, 0, 255) | 0},${clamp(c[2] + d, 0, 255) | 0},${a})`;
   function path(ctx, p, ox) {
     const off = i => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1; return [p[i][0] - dy / m * ox, p[i][1] + dx / m * ox]; };
@@ -192,5 +211,5 @@ const Painter = (() => {
     for (let i = 0; i < im.data.length; i += 4) { const v = (random() - .5) * 9; im.data[i] += v; im.data[i + 1] += v; im.data[i + 2] += v; }
     ctx.putImageData(im, 0, 0);
   }
-  return { directions, sharpen, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, paper, rng, trace, path, css, brush, REST };
+  return { directions, sharpen, elementStrokes, detailStrokes, findLights, highlightStrokes, pencilStrokes, draw, tip, sweep, share, paper, rng, trace, path, css, brush, REST };
 })();
