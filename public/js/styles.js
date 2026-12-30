@@ -166,7 +166,6 @@ const Styles = (() => {
     const sky = elements.find(e => e.kind === 'sky'), c = [[.25, .16, .15], [.6, .22, .19], [.87, .11, .11]].map(q => [q[0] * w, q[1] * h, q[2] * w]), o = { cos: new Float32Array(n), sin: new Float32Array(n), str: new Float32Array(n).fill(1) };
     for (let i = 0; i < n; i++) { const x = i % w, y = i / w | 0, e = elements[labels[i]], calm = e === sky || e.kind === 'cloud' || e.kind === 'wall'; let t = Painter.REST[e.kind] ?? .5; t += ((noise[i] - lo) / (hi - lo) - .5) * (calm ? 3 : 1.9); let C = Math.cos(2 * t), Z = Math.sin(2 * t); if (calm) for (const [X, Y, r] of c) { const d = Math.hypot(x - X, y - Y), m = Math.exp(-((d / r) ** 2)) * 5, a = Math.atan2(y - Y, x - X) + 1.42; C += m * Math.cos(2 * a); Z += m * Math.sin(2 * a); } const m = Math.hypot(C, Z) || 1, q = Math.min(1, dir.str[i] * (calm ? .7 : 1.25)); o.cos[i] = dir.cos[i] / (Math.hypot(dir.cos[i], dir.sin[i]) || 1) * q + C / m * (1 - q); o.sin[i] = dir.sin[i] / (Math.hypot(dir.cos[i], dir.sin[i]) || 1) * q + Z / m * (1 - q); } return o;
   }
-  const contours = (rgb, r) => (scene, lines) => { const S = scene.k * Math.max(scene.w, scene.h) / 1200, R = rng(31), out = []; for (const l of lines) if (l.main && scene.elements[l.el].kind !== 'wall' && l.len > (['cloud', 'sky'].includes(scene.elements[l.el].kind) ? 170 : 24)) for (let a = 0; a < l.pts.length - 3; a += 14) out.push({ pts: l.pts.slice(a, a + 15).map(p => [p[0] * scene.k, p[1] * scene.k]), r: r * S * (.7 + R() * .5), c: rgb, seed: R() * 1e9 | 0 }); return out; };
 
   // ---------- the styles ----------
   const CREAM = [240, 228, 208];
@@ -175,7 +174,7 @@ const Styles = (() => {
   const list = [
     { id: 'acrylic', name: 'Acrylic', grade: sat(1.13), mark: brush, details: FULL, mix: 'paint' },
     { id: 'oil', name: 'Oil painting', knife: ['mountain', 'rock', 'building', 'wall', 'snow', 'road', 'furniture', 'sea', 'floor'], grade: sat(1.2), mark: oil, size: 1.15, len: 1.25, jitter: 1.3, details: [[7, 5000, 42], [4.2, 8000, 44], [2.6, 11000, 50]], mix: 'paint', paper: [246, 236, 218] },
-    { id: 'gogh', name: 'Van Gogh', grade: grades.gogh, mark: oil, size: .74, len: 1.5, jitter: 3.4, dense: true, dir: swirls, care: [[2.4, 46], [1.4, 34], [.9, 26]], details: [[4.6, 7000, 66], [3, 9000, 74]], contour: contours([26, 32, 74], 2.3), light: 1.5, mix: 'paint', paper: [226, 206, 160] },
+    { id: 'gogh', name: 'Van Gogh', grade: grades.gogh, mark: oil, size: .74, len: 1.5, jitter: 3.4, dense: true, dir: swirls, care: [[3.4, 54], [2.2, 50], [1.3, 40]], details: [[4.6, 7000, 66], [3, 9000, 74]], light: 1.5, mix: 'paint', paper: [226, 206, 160] },
     { id: 'mona', name: 'Mona Lisa', grade: grades.master, mark: sfumato, size: .9, jitter: .35, details: [[5, 6000, 26], [2.8, 12000, 28], [1.7, 16000, 30], [1.1, 15000, 38]], cracks, mix: 'paint', paper: [176, 146, 100], glow: .5 },
     { id: 'colourpencil', name: 'Colour pencils', grade: sat(1.3), plan: hatch, mark: dry({ gap: 2.2, alpha: .72, base: .3, fibres: .8, vary: 18, thick: 1.6 }), details: [[1.7, 8000, 84], [1.2, 13000, 80]], mix: 'pick', light: .9 },
     { id: 'pencil', name: 'Pencil sketch', grade: grades.grey, plan: hatch, mark: dry({ gap: 2.4, alpha: .66, base: .25, fibres: .8, vary: 16, thick: 1.5 }), details: [[1.7, 8000, 84], [1.1, 14000, 78]], mix: 'pick', light: .9 },

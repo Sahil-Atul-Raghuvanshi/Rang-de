@@ -82,12 +82,14 @@
     scene.lights = Painter.findLights(full, W, H); if (face) for (let i = 0; i < W * H; i++) if (scene.lights[i] && face[Math.floor(Math.floor(i / W) / k) * w + Math.floor((i % W) / k)] > .2) scene.lights[i] = 0; // a face is finished with its own brush
     if (style.dir) scene.dir = scene.fine = style.dir(scene);
     Painter.paper(ctx, W, H, style.paper);
+    // The face brush grows with the face, so strokes stay visible on a portrait and a small face stays recognisable.
+    // On a large face the finest brush is kept for the eyes, nose and mouth.
+    const grow = Vision.clamp(scene.faceSize * W / (Math.max(W, H) / 1200) / 95, 1, 2.8), care = style.care.map(([r, th], i) => [r * (i === 2 ? Math.sqrt(grow) : grow), th * (1 + (grow - 1) * .3)]);
     const T = style.secs || 1, plan = style.plan || Painter.elementStrokes, details = (style.detail || style.details.map(([r, cap, th], i) => s => Painter.detailStrokes(s, ctx, r, cap, th, 11 + i))).map(f => () => f(scene));
     const near = face && subject.size && !style.layered ? { ...scene, face: face.map((v, i) => subject.has(a.labels[i]) ? v : 0) } : scene; // face work stays off the background
-    const likenessOf = sc => !face ? [] : style.faces ? [() => style.faces(sc)] : style.care.map(([r, th], i) => () => Painter.detailStrokes(sc, ctx, r, 26000, th, 51 + i, q => sc.face[q] > .1, true)), likeness = likenessOf(near);
-    const closer = e => style.own ? [() => style.own(scene, e)] : style.faces ? [] : [...style.details.slice(1).map(([r, cap, th], i) => () => Painter.detailStrokes(scene, ctx, r, cap, th, 31 + i, e.id)), () => Painter.detailStrokes(scene, ctx, style.care[1][0], 14000, style.care[0][1], 41, e.id, true)];
+    const likenessOf = sc => !face ? [] : style.faces ? [() => style.faces(sc)] : care.map(([r, th], i) => () => Painter.detailStrokes(sc, ctx, r, 26000, th, 51 + i, q => sc.face[q] > (i === 2 && grow > 1.3 ? .8 : .1), true)), likeness = likenessOf(near);
+    const closer = e => style.own ? [() => style.own(scene, e)] : style.faces ? [] : [...style.details.slice(1).map(([r, cap, th], i) => () => Painter.detailStrokes(scene, ctx, r, cap, th, 31 + i, e.id)), () => Painter.detailStrokes(scene, ctx, care[1][0], 14000, care[0][1], 41, e.id, true)];
     details.push(...likeness); // repair anything the wider passes blurred
-    if (style.contour) details.push(() => style.contour(scene, lines));
     steps = [
       { name: 'Pencil outline', kind: 'sketch', secs: 4, batches: [() => Painter.pencilStrokes(scene, lines)] },
       ...a.elements.map(e => ({ name: e.name, kind: e.kind, el: e, secs: (3 + Math.min(5, e.area * 14) + (e.focus ? 3 : 0)) * T, batches: [() => plan(scene, e), ...(e.focus ? closer(e) : [])] })),

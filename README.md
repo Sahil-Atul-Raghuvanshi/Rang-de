@@ -26,7 +26,7 @@ Each tool has its own sound, made in the browser without audio files. The speake
 
 ## Colour and likeness
 - Your own photos get richer colour: a backdrop in the colour opposite the subject, coloured shadows and small patches of neighbouring colours. Lightness is kept and skin is changed only a little, so people stay recognisable. Gallery paintings keep their colours.
-- Faces are found by a small model and finished with much finer strokes, in a step of their own. The main subject also gets extra detail.
+- Faces are found by a small model and finished in a step of their own. The brush is sized to the face, so strokes stay visible, and the finest one is kept for the eyes, nose and mouth. The main subject also gets extra detail.
 
 ## How the order of steps is chosen
 - With a main subject (a person, an animal, a bird or a large central object): the subject first with its details, then what is nearest, back to the background.

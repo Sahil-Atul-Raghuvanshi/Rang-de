@@ -109,7 +109,8 @@ const Painter = (() => {
     const strokes = out.map(({ x, y, C }) => {
       const i = Math.min(h - 1, Math.floor(y / k)) * w + Math.min(w - 1, Math.floor(x / k)), lab = labels[i];
       const ok = (X, Y) => { const xi = clamp(Math.floor(X), 0, W - 1), yi = clamp(Math.floor(Y), 0, H - 1), o = (yi * W + xi) * 4; return Math.abs(full[o] - C[0]) + Math.abs(full[o + 1] - C[1]) + Math.abs(full[o + 2] - C[2]) < (fine ? 26 : 40); };
-      return { fine, pts: trace(scene, x, y, r, fine ? 5 : 7, scene.fine, REST[scene.elements[lab].kind] ?? .5, ok, random), r, c: C, seed: random() * 1e9 | 0, key: lab * 1e4 + y + (random() - .5) * 90 };
+      const v = fine ? (random() - .5) * 13 * Math.min(2.4, scene.style.jitter || 1) : 0; // neighbouring strokes differ a little, as mixed paint does
+      return { fine, pts: trace(scene, x, y, r, fine ? 5 : 7, scene.fine, REST[scene.elements[lab].kind] ?? .5, ok, random), r, c: C.map(q => q + v), seed: random() * 1e9 | 0, key: lab * 1e4 + y + (random() - .5) * 90 };
     });
     return strokes.sort((a, b) => a.key - b.key);
   }
