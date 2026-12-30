@@ -9,7 +9,7 @@ You need [Node.js](https://nodejs.org). Nothing else has to be installed.
 - `stop.bat` stops it
 
 ## Publish it
-On Coditas Lab: `lab.yml` tells the lab how to run the app. On https://lab.coditas.net choose New app and pick this repo.
+On Coditas Lab: `lab.yml` tells the lab how to run the app. On https://lab.coditas.net choose New app and pick this repo. After that, every push to `main` goes live by itself. When a script or the styles changed, raise the `?v=` number in `index.html` first, because the lab lets browsers keep old files for 4 hours.
 
 Anywhere else: Upload the contents of `public/` as a static site. There is no build step or backend. Without `assets/default_gallery_paintings/` it is about 112 MB, and the largest file is 44 MB. The camera needs an `https://` address.
 
