@@ -13,6 +13,7 @@ const Tools = (() => {
     colour: () => DRAW.pencil('var(--c,#888)', 'var(--c,#888)', '#f2e2b4'),
     oilpastel: () => `<path d="M10 14C11 6 16 2 20 2s9 4 10 12v19H10z" ${C} ${INK}/><path d="M13.500 13c1-4 3-6.500 6-7.500" stroke="#fff8" stroke-width="2.500" fill="none"/><path d="M9 27h22v84H9z" fill="#efe3c4" ${INK}/><path d="M9 36h22v9H9zM9 95h22v6H9z" ${C}/><path d="M9 27l4 4 4-4 4 4 4-4 6 4" stroke="#2b2119" fill="none"/><path d="M10 111h20v8H10z" ${C} ${INK}/>`,
     softpastel: () => `<path d="M10 13 20 2l11 8v75H10z" ${C} ${INK}/><path d="M10 13 20 2l11 8-15 8z" fill="#fff6"/><path d="M16 18v67" stroke="#0003" stroke-width="1.500"/><g ${C} opacity=".6"><circle cx="5" cy="12" r="1.800"/><circle cx="35" cy="14" r="1.500"/><circle cx="7" cy="22" r="1.200"/></g>`,
+    brushpen: () => `<path d="M16 30C14 20 18 10 20 2c2 8 6 18 4 28z" fill="#221b26" ${INK}/><path d="M14 30h12l3 14H11z" fill="#cfd3d4" ${INK}/><path d="M11 44h18v92c-4 5-14 5-18 0z" fill="#2c2833" ${INK}/><path d="M15 50v80" stroke="#fff4" stroke-width="2"/><path d="M11 54h18v5H11z" fill="#c9a24b"/>`,
     eraser: () => `<g transform="translate(-3.500 -.500)"><path d="M12 10c2-6 10-10 14-6 8 3 10 16 8 26-1 9-18 12-24 4-5-7-2-17 2-24z" fill="#b9b6b0" ${INK}/><path d="M15 12c4 3 7 2 10-2M13 24c6 4 12 3 18-2" stroke="#8a867f" stroke-width="1.600" fill="none"/></g>`,
     gelpen: () => `<path d="M18 9h4l5 21H13z" fill="#ddd" ${INK}/><path d="M18.500 9 20 2l1.500 7z" fill="#fff" ${INK}/><path d="M12 30h16v112c-4 5-12 5-16 0z" fill="#f6f2e8" ${INK}/><path d="M12 38h16v10H12z" fill="#2b2119"/>`,
     scissors: () => `<path d="M18 2 23.500 56l-5 3-5.500-46zM22 2 16.500 56l5 3 5.500-46z" fill="#cfd3d4" ${INK}/><circle cx="20" cy="54" r="2.600" fill="#7a5a1e" ${INK}/><path d="M18 58c-14 8-16 34-7 38s13-16 9-38zM22 58c14 8 16 34 7 38s-13-16-9-38z" fill="none" stroke="#2b2119" stroke-width="7.500"/><path d="M18 58c-14 8-16 34-7 38s13-16 9-38zM22 58c14 8 16 34 7 38s-13-16-9-38z" fill="none" stroke="var(--c,#888)" stroke-width="5"/>`,
@@ -28,14 +29,15 @@ const Tools = (() => {
       case 'softpastel': return fine ? 'colour' : 'softpastel';
       case 'collage': return 'scissors';
       case 'mosaic': return 'tweezers';
+      case 'caricature': return 'brushpen';
     }
     if (last) return 'liner'; if (style.knife?.includes(kind)) return 'knife';
     if (kind === 'face') return 'liner';
     return fine || ['person', 'animal', 'flower', 'cloud', 'tree', 'object'].includes(kind) ? 'round' : 'flat';
   }
-  const SOUND = { flat: 'wide', round: 'fine', liner: 'fine', knife: 'knife', pencil: 'pencil', colour: 'pencil', gelpen: 'pencil', oilpastel: 'pastel', softpastel: 'pastel', eraser: 'rub', scissors: 'scissors', tweezers: 'tile' };
+  const SOUND = { flat: 'wide', round: 'fine', liner: 'fine', knife: 'knife', pencil: 'pencil', colour: 'pencil', gelpen: 'pencil', oilpastel: 'pastel', softpastel: 'pastel', eraser: 'rub', brushpen: 'fine', scissors: 'scissors', tweezers: 'tile' };
   // Match the tool to the stroke. SIZE: how wide its working end is drawn, then the smallest and largest scale that still looks like the tool.
-  const SIZE = { flat: [22, .4, 1.8], round: [10, .45, 1.4], liner: [5, .42, 1.2], knife: [20, .35, 1.8], pencil: [5, .5, 1.3], colour: [5, .5, 1.5], gelpen: [4, .5, 1.2], oilpastel: [20, .3, 1.7], softpastel: [20, .3, 1.7], eraser: [18, .35, 1.3], scissors: [110, .45, 1.2], tweezers: [18, .3, 1.8] };
+  const SIZE = { flat: [22, .4, 1.8], round: [10, .45, 1.4], liner: [5, .42, 1.2], knife: [20, .35, 1.8], pencil: [5, .5, 1.3], colour: [5, .5, 1.5], gelpen: [4, .5, 1.2], oilpastel: [20, .3, 1.7], softpastel: [20, .3, 1.7], eraser: [18, .35, 1.3], scissors: [110, .45, 1.2], tweezers: [18, .3, 1.8], brushpen: [6, .5, 1.3] };
   // width: of the stroke, in the units of the drawings. held: the tool in use, which is kept when the width is close to a border.
   function fit(style, kind, width, held) {
     let name = kind === 'varnish' ? 'liner' : pick(style, kind);

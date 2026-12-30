@@ -1,6 +1,6 @@
 # Rang De
 
-Turns a photo, or one of fifteen gallery paintings, into a step-by-step artwork in ten styles. Van Gogh is the default, and a click on any style under the canvas paints the picture again in it. Runs fully in the browser; photos are never uploaded.
+Turns a photo, or one of fifteen gallery paintings, into a step-by-step artwork in eleven styles. Van Gogh is the default, and a click on any style under the canvas paints the picture again in it. Runs fully in the browser; photos are never uploaded.
 
 ## Run it
 You need [Node.js](https://nodejs.org). Nothing else has to be installed.
@@ -11,7 +11,7 @@ You need [Node.js](https://nodejs.org). Nothing else has to be installed.
 ## Publish it
 On Coditas Lab: `lab.yml` tells the lab how to run the app. On https://lab.coditas.net choose New app and pick this repo.
 
-Anywhere else: Upload the contents of `public/` as a static site. There is no build step or backend. Without `assets/default_gallery_paintings/` it is about 95 MB, and the largest file is 44 MB. The camera needs an `https://` address.
+Anywhere else: Upload the contents of `public/` as a static site. There is no build step or backend. Without `assets/default_gallery_paintings/` it is about 112 MB, and the largest file is 44 MB. The camera needs an `https://` address.
 
 ## Saving
 When the last step is done, the painting moves into a frame on the easel, with a title you can change and a slider to compare it with the original.
@@ -28,10 +28,17 @@ Each tool has its own sound, made in the browser without audio files. The speake
 - Your own photos get richer colour: a backdrop in the colour opposite the subject, coloured shadows and small patches of neighbouring colours. Lightness is kept and skin is changed only a little, so people stay recognisable. Gallery paintings keep their colours.
 - Faces are found by a small model and finished in a step of their own. The brush is sized to the face, so strokes stay visible, and the finest one is kept for the eyes, nose and mouth. The main subject also gets extra detail.
 
+## Caricature
+- Each face is compared with an average one, and whatever is different is pushed further: a strong jaw gets stronger, a wide smile gets wider. The head and the eyes also grow. It is then drawn in black outlines on white paper, without colour.
+- The figure is divided into closed areas, as in a colouring book, and the borders between them are inked. A line can only end at another line or at the edge of the paper, so outlines never break. The background stays white.
+- "How funny" in the panel sets how far it goes. The bent photo shows while you drag, and painting starts again when you let go.
+- Without a face in the picture, the style makes a plain line drawing.
+- The face points come from MediaPipe, which runs on the device and loads only when this style is chosen. The library would send usage figures to Google, so `js/landmarks.js` blocks every request that leaves the app. Keep that block when updating the library.
+
 ## How the order of steps is chosen
 - With a main subject (a person, an animal, a bird or a large central object): the subject first with its details, then what is nearest, back to the background.
 - Without one, as in a landscape: from the farthest thing to the nearest.
-- Paper cutout always goes from back to front, because the pieces are glued on top of each other.
+- Paper cutout and caricature always go from back to front, because the shapes lie on top of each other.
 - Highlights are always last.
 
 ## Gallery paintings
@@ -48,7 +55,9 @@ Each tool has its own sound, made in the browser without audio files. The speake
       js/worker.js          runs the three models (what each object is, how far away, where faces are)
       js/vision.js          cleans up outlines, orders elements far to near, traces the pencil outline
       js/painter.js         plans and draws brush strokes
-      js/styles.js          the ten art styles
+      js/styles.js          the eleven art styles
+      js/caricature.js      exaggerates faces and draws the outlines
+      js/landmarks.js       finds 478 points on each face, for the caricature
       js/palette.js         enriches the colours of photos, and picks page colours
       js/video.js           makes the MP4 of the painting being painted
       js/sound.js           the sound of each tool, live and in the video
@@ -58,11 +67,12 @@ Each tool has its own sound, made in the browser without audio files. The speake
       js/gallery.js         the carousel, with ready-made steps
       js/tools.js           the brush, knife, pencil or pastel that follows the painting
       assets/               gallery, fonts and style thumbnails
-      models/               object, depth and face models
-      vendor/               Transformers.js, ONNX Runtime and mp4-muxer
+      models/               object, depth, face and face point models
+      vendor/               Transformers.js, ONNX Runtime, MediaPipe and mp4-muxer
 
 ## Credits
 - DETR ResNet-50 Panoptic by Facebook AI (Apache-2.0), ONNX export by Xenova. Changed here: weights re-compressed to 8-bit per channel, because the published small version gave wrong masks.
 - Depth Anything Small by Lihe Yang et al. (Apache-2.0), ONNX export by Xenova
 - YuNet face detection by Shiqi Yu et al. (MIT), from OpenCV Zoo
+- MediaPipe Tasks Vision, its Face Landmarker model and average face, by Google (Apache-2.0). Changed here: the average face is stored as JSON.
 - Transformers.js (Apache-2.0), ONNX Runtime Web (MIT), mp4-muxer by Vanilagy (MIT), Bricolage Grotesque and Figtree fonts (OFL)

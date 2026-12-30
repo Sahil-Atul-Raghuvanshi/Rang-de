@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rang De: watch your photo become a painting</title>
-<meta name="description" content="Upload a photo and watch it become a painting in ten styles, one step at a time.">
+<meta name="description" content="Upload a photo and watch it become a painting in eleven styles, one step at a time.">
 <!-- Always light: "only" also stops browsers that darken pages by themselves -->
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fbfcfe">
@@ -76,6 +76,7 @@
     <div id="lesson">
       <input id="name" aria-label="Name of this step" title="Click to rename" maxlength="28" spellcheck="false">
       <p id="tip" aria-live="polite"></p>
+      <label id="funny" hidden>How funny <input type="range" min="0" max="100" step="5" value="50"></label>
       <details id="recipe" open>
         <summary><span id="mixHead">Colours and brush</span><span id="dots" aria-hidden="true"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.500 9.500 5.500 5.500 5.500-5.500"/></svg></summary>
         <p id="tool"></p><ul id="mixes"></ul><p class="small" id="note"></p>
@@ -144,6 +145,7 @@
 <script src="js/vision.js"></script>
 <script src="js/painter.js"></script>
 <script src="js/palette.js"></script>
+<script src="js/caricature.js"></script>
 <script src="js/styles.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/sound.js"></script>

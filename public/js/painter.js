@@ -207,7 +207,7 @@ const Painter = (() => {
     ctx.strokeStyle = `rgba(70,64,76,${.2 * s.a})`; ctx.lineWidth = (s.main ? 1.4 : .9) * s.S; path(ctx, s.pts, 1.5 * s.S);
   }
   // Marks are designed for a picture 1200 pixels long. Larger canvases scale the whole mark, so texture looks the same but sharper.
-  const shrink = (s, u) => { const o = { ...s }, p = q => [q[0] / u, q[1] / u]; if (s.pts) o.pts = s.pts.map(p); if (s.loops) o.loops = s.loops.map(l => l.map(p)); for (const q of ['r', 'x', 'y', 'size', 'lw', 'S']) if (q in s) o[q] = s[q] / u; return o; };
+  const shrink = (s, u) => { const o = { ...s }, p = q => [q[0] / u, q[1] / u]; if (s.pts) o.pts = s.pts.map(p); if (s.loops) o.loops = s.loops.map(l => l.map(p)); if (s.clip) o.clip = s.clip.map(p); for (const q of ['r', 'x', 'y', 'size', 'lw', 'S']) if (q in s) o[q] = s[q] / u; return o; };
   function draw(ctx, s, style) {
     const u = Math.max(ctx.canvas.width, ctx.canvas.height) / 1200, q = u === 1 ? s : shrink(s, u); ctx.setTransform(u, 0, 0, u, 0, 0);
     if (s.pencil) pencil(ctx, q); else if (s.crack) Styles.crack(ctx, q); else style.mark(ctx, q); ctx.setTransform(1, 0, 0, 1, 0, 0);

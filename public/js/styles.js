@@ -1,4 +1,4 @@
-// The ten art styles. Each one sets its paper, colours, stroke shapes and working method.
+// The eleven art styles. Each one sets its paper, colours, stroke shapes and working method.
 const Styles = (() => {
   const { blur, clamp } = Vision, { rng, trace, path, css, brush } = Painter;
   const lum = (d, i) => .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
@@ -173,6 +173,7 @@ const Styles = (() => {
   const FULL = [[6.5, 4500, 40], [3.6, 9000, 40], [2, 15000, 42], [1.3, 17000, 50]];
   const list = [
     { id: 'acrylic', name: 'Acrylic', grade: sat(1.13), mark: brush, details: FULL, mix: 'paint' },
+    { id: 'caricature', name: 'Caricature', funny: true, layered: true, grade: () => {}, steps: s => Caricature.steps(s), mark: (ctx, s) => Caricature.mark(ctx, s), details: [], mix: 'pick', paper: [255, 255, 255] },
     { id: 'oil', name: 'Oil painting', knife: ['mountain', 'rock', 'building', 'wall', 'snow', 'road', 'furniture', 'sea', 'floor'], grade: sat(1.2), mark: oil, size: 1.15, len: 1.25, jitter: 1.3, details: [[7, 5000, 42], [4.2, 8000, 44], [2.6, 11000, 50]], mix: 'paint', paper: [246, 236, 218] },
     { id: 'gogh', name: 'Van Gogh', grade: grades.gogh, mark: oil, size: .74, len: 1.5, jitter: 3.4, dense: true, dir: swirls, care: [[3.4, 54], [2.2, 50], [1.3, 40]], details: [[4.6, 7000, 66], [3, 9000, 74]], light: 1.5, mix: 'paint', paper: [226, 206, 160] },
     { id: 'mona', name: 'Mona Lisa', grade: grades.master, mark: sfumato, size: .9, jitter: .35, details: [[5, 6000, 26], [2.8, 12000, 28], [1.7, 16000, 30], [1.1, 15000, 38]], cracks, mix: 'paint', paper: [176, 146, 100], glow: .5 },

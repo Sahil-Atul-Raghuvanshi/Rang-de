@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id), cv = $('paint'), ctx = cv.getContext('2d', { willReadFrequently: true });
   const wet = $('wet'), wetCtx = wet.getContext('2d'); let damp = false, held = {}; // the stroke that is being made lies on its own layer until it is finished
   const PACE = [180, 90, 45, 20, 8];
-  let scene, base, length = 1, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
+  let scene, base, length = 1, funny = .5, trying = false, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
 
   // ---------- recognition models ----------
   let waitText = null;
@@ -70,15 +70,26 @@
     base = { face, faces, known, w, h, W, H, k, full, small, a, lines: Vision.outline(a, w, h, face), dir: Painter.directions(a.luma, w, h, 7), fine: Painter.directions(a.luma, w, h, 2),
       title: known ? Gallery.current().name : '',
       note: !known && !found ? "The recognition model couldn't load, so these names are guesses from colour. Click a name to change it." : '' };
-    setStyle();
+    await setStyle();
+  }
+
+  // The caricature is painted from a bent copy of the photo. Every other style uses the photo as it is.
+  async function bent() {
+    if (!style.funny) return base; const my = job, from = base; jumping = true; busy('Looking for what makes this face special');
+    try {
+      const found = await Caricature.landmarks(from); if (my !== job) return null; busy('Exaggerating it'); await breathe(); if (my !== job) return null;
+      return Caricature.view(from, found, funny);
+    } catch (e) { if (my !== job) return null; console.error(e); toast("The face couldn't be exaggerated, so this is a plain line drawing."); return { ...from, marks: [] }; }
+    finally { if (my === job) jumping = false; }
   }
 
   // Plan the steps for the chosen style. The photo is only analysed once, so changing style is quick.
-  function setStyle() {
-    stop(); showPhoto(false); Sheet.clear(); const { w, h, W, H, k } = base, a = Vision.sequence(base.a, base.known, style.layered), lines = base.lines.map(l => ({ ...l, el: a.map[l.el] })).sort((x, y) => (y.main - x.main) || x.el - y.el || y.len - x.len), n = w * h, full = base.full.data.slice(), small = base.small.data.slice(); style.grade(full, W, H); style.grade(small, w, h);
+  async function setStyle() {
+    stop(); showPhoto(false); Sheet.clear(); const view = await bent(); if (!view) return; trying = false; $('funny').hidden = !(style.funny && view.marks.length);
+    const { w, h, W, H, k } = base, a = Vision.sequence(view.a, base.known, style.layered), lines = view.lines.map(l => ({ ...l, el: a.map[l.el] })).sort((x, y) => (y.main - x.main) || x.el - y.el || y.len - x.len), n = w * h, full = view.full.data.slice(), small = view.small.data.slice(); style.grade(full, W, H); style.grade(small, w, h);
     const planes = [0, 1, 2].map(c => { const f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = small[i * 4 + c]; return f; });
-    scene = { w, h, W, H, k, planes, full, labels: a.labels, elements: a.elements, dir: base.dir, fine: base.fine, style, rest: kind => Painter.REST[kind] ?? .5, note: base.note };
-    const { face, faces } = base, subject = new Set(a.elements.filter(e => e.focus).map(e => e.id)); scene.face = face; scene.faceSize = faces.length ? Math.min(...faces.map(f => f.w)) : 0;
+    scene = { w, h, W, H, k, planes, full, labels: a.labels, elements: a.elements, dir: view.dir, fine: view.fine, lines, marks: view.marks || [], exact: !!base.known, style, rest: kind => Painter.REST[kind] ?? .5, note: base.note };
+    const { face, faces } = view, subject = new Set(a.elements.filter(e => e.focus).map(e => e.id)); scene.face = face; scene.faceSize = faces.length ? Math.min(...faces.map(f => f.w)) : 0;
     if (face || subject.size) Painter.sharpen(full, W, H, k, w, Float32Array.from({ length: n }, (_, i) => Math.max(face ? face[i] * .8 : 0, subject.has(a.labels[i]) ? .35 : 0)));
     scene.lights = Painter.findLights(full, W, H); if (face) for (let i = 0; i < W * H; i++) if (scene.lights[i] && face[Math.floor(Math.floor(i / W) / k) * w + Math.floor((i % W) / k)] > .2) scene.lights[i] = 0; // a face is finished with its own brush
     if (style.dir) scene.dir = scene.fine = style.dir(scene);
@@ -91,14 +102,14 @@
     const likenessOf = sc => !face ? [] : style.faces ? [() => style.faces(sc)] : care.map(([r, th], i) => () => Painter.detailStrokes(sc, ctx, r, 26000, th, 51 + i, q => sc.face[q] > (i === 2 && grow > 1.3 ? .8 : .1), true)), likeness = likenessOf(near);
     const closer = e => style.own ? [() => style.own(scene, e)] : style.faces ? [] : [...style.details.slice(1).map(([r, cap, th], i) => () => Painter.detailStrokes(scene, ctx, r, cap, th, 31 + i, e.id)), () => Painter.detailStrokes(scene, ctx, care[1][0], 14000, care[0][1], 41, e.id, true)];
     details.push(...likeness); // repair anything the wider passes blurred
-    steps = [
+    steps = style.steps ? style.steps(scene) : [
       { name: 'Pencil outline', kind: 'sketch', secs: 4, batches: [() => Painter.pencilStrokes(scene, lines)] },
       ...a.elements.map(e => ({ name: e.name, kind: e.kind, el: e, secs: (3 + Math.min(5, e.area * 14) + (e.focus ? 3 : 0)) * T, batches: [() => plan(scene, e), ...(e.focus ? closer(e) : [])] })),
       { name: 'Small details', kind: 'details', secs: 10 * T, batches: details },
       ...(style.cracks ? [{ name: 'Old varnish', kind: 'varnish', secs: 3, batches: [() => style.cracks(scene)] }] : []),
       { name: 'Highlights', kind: 'finish', secs: 5 * T, batches: [() => (style.lights || Painter.highlightStrokes)(scene)] }
     ];
-    if (likeness.length) { let at = 1; steps.forEach((s, i) => { if (s.el?.focus) at = i + 1; else if (!subject.size && s.kind === 'details') at = i; }); steps.splice(at, 0, { name: faces.length > 1 ? 'Faces' : 'Face details', kind: 'face', secs: 6 * T, batches: likeness }); }
+    if (likeness.length && !style.steps) { let at = 1; steps.forEach((s, i) => { if (s.el?.focus) at = i + 1; else if (!subject.size && s.kind === 'details') at = i; }); steps.splice(at, 0, { name: faces.length > 1 ? 'Faces' : 'Face details', kind: 'face', secs: 6 * T, batches: likeness }); }
     base.title ||= faces.length ? 'Portrait' : a.elements.find(e => e.focus)?.name || 'Untitled'; for (const s of steps) s.batches = s.batches.map(f => () => Painter.sweep(f()));
     length = steps.reduce((t, s) => t + s.secs, 0);
     $('order').textContent = a.subject ? 'Main subject first, then back to the background' : 'From the farthest to the nearest';
@@ -114,7 +125,7 @@
     steps.forEach((t, j) => { t.btn.style.setProperty('--p', j < i ? 1 : 0); j === i ? t.btn.setAttribute('aria-current', 'step') : t.btn.removeAttribute('aria-current'); });
     if ($('stepsMenu').open) s.btn.scrollIntoView({ block: 'nearest' }); showLesson(s, i); controls(); 
   }
-  const mixOf = s => s.mix ??= s.kind === 'sketch' || s.kind === 'finish' ? [] : Lessons.colours(scene, s.el ? s.el.id : s.kind === 'face' ? i => scene.face[i] > .3 && (!scene.elements.some(e => e.focus) || scene.elements[scene.labels[i]].focus) : null);
+  const mixOf = s => s.mix ??= style.steps || s.kind === 'sketch' || s.kind === 'finish' ? [] : Lessons.colours(scene, s.el ? s.el.id : s.kind === 'face' ? i => scene.face[i] > .3 && (!scene.elements.some(e => e.focus) || scene.elements[scene.labels[i]].focus) : null);
   function showLesson(s, i) {
     const [tool, tip] = Lessons.advice(style, s.kind, s.el?.tip); $('count').textContent = `Step ${i + 1} of ${steps.length}`; $('name').value = s.name; $('name').readOnly = !s.el; $('tip').textContent = tip; $('tool').textContent = tool;
     mixOf(s); $('dots').replaceChildren(...s.mix.map(m => { const d = document.createElement('i'); d.style.background = `rgb(${m.rgb})`; return d; }));
@@ -170,7 +181,7 @@
     if (jumping || !['ready', 'done'].includes(document.body.dataset.state)) return;
     $('saver').close(); stop(); let painting = null;
     if (snaps[steps.length]) { const c = document.createElement('canvas'); c.width = scene.W; c.height = scene.H; c.getContext('2d').putImageData(snaps[steps.length], 0, 0); painting = c.toDataURL('image/jpeg', .9); }
-    try { await Sheet.print({ title: base.title, style, photo: $('peek').src, painting, w: scene.w, h: scene.h, lines: base.lines, labels: scene.labels, elements: scene.elements,
+    try { await Sheet.print({ title: base.title, style, photo: $('peek').src, painting, w: scene.w, h: scene.h, lines: scene.lines, labels: scene.labels, elements: scene.elements,
       steps: steps.map(s => { const [tool, tip] = Lessons.advice(style, s.kind, s.el?.tip); return { name: s.name, tool, tip, mix: mixOf(s), el: s.el?.id }; }) }); }
     catch (e) { console.error(e); toast("The sheet couldn't be made. Please try again."); }
   }
@@ -194,13 +205,20 @@
     const my = ++job; jumping = false; stop(); busy('Changing the style'); setTimeout(() => my === job && setStyle(), 40);
   }
   mark();
+  // How far to exaggerate. The bent photo shows while the slider moves, and painting starts again when it is let go.
+  const level = $('funny').querySelector('input'); let trial = 0;
+  level.oninput = () => {
+    if (!base || !style.funny || (jumping && !trying)) return; funny = level.value / 100; if (!trying) { stop(); showPhoto(false); trying = true; } if (trial) return;
+    trial = requestAnimationFrame(async () => { trial = 0; const my = job, found = await Caricature.landmarks(base).catch(() => null); if (!found || my !== job || !trying) return; const c = document.createElement('canvas'); c.width = base.w; c.height = base.h; c.getContext('2d').putImageData(Caricature.preview(base, found, funny), 0, 0); ctx.drawImage(c, 0, 0, base.W, base.H); });
+  };
+  level.onchange = () => { if (!base || !style.funny || document.body.dataset.state !== 'ready') return; funny = level.value / 100; const my = ++job; jumping = false; trying = false; stop(); busy('Exaggerating it'); setTimeout(() => my === job && setStyle(), 40); };
 
   // ---------- controls ----------
   const menus = [...document.querySelectorAll('.drop')], shut = but => menus.forEach(m => m !== but && (m.open = false));
   addEventListener('click', e => shut(menus.find(m => m.contains(e.target) && !e.target.closest('#steps button, #look'))));
   addEventListener('keydown', e => { if (e.key === 'Escape') { const m = menus.find(m => m.open); if (m) { shut(); m.querySelector('summary').focus(); } } });
   $('stepsMenu').ontoggle = () => $('stepsMenu').open && steps[cur]?.btn.scrollIntoView({ block: 'nearest' });
-  $('play').onclick = () => jumping ? 0 : playing ? stop() : play();
+  $('play').onclick = () => jumping || trying ? 0 : playing ? stop() : play();
   $('next').onclick = () => { if (jumping) return; if (cur < steps.length - 1) return jump(cur + 1); const my = job; stop(); jumping = true; complete(my).then(() => { if (my !== job) return; jumping = false; controls(); finale(); }); };
   $('back').onclick = () => jump(ops.length && (batch || pos > ops.length * .25) ? cur : Math.max(0, cur - 1));
   $('look').onclick = () => { const on = $('peek').hidden; if (on) stop(); showPhoto(on); };

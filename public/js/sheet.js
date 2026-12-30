@@ -3,7 +3,7 @@ const Sheet = (() => {
   const $ = id => document.getElementById(id);
   const make = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside); return e; };
   const swatch = rgb => { const i = make('i'); i.style.background = `rgb(${rgb})`; return i; };
-  const SURFACE = { colourpencil: 'Smooth drawing paper', pencil: 'Smooth drawing paper', oilpastel: 'Textured pastel paper', softpastel: 'Textured pastel paper', collage: 'Thick card as a base', mosaic: 'A rigid board, and grout for the gaps' };
+  const SURFACE = { colourpencil: 'Smooth drawing paper', pencil: 'Smooth drawing paper', oilpastel: 'Textured pastel paper', softpastel: 'Textured pastel paper', collage: 'Thick card as a base', mosaic: 'A rigid board, and grout for the gaps', caricature: 'Smooth white drawing paper' };
   const COLOURS = { colourpencil: 'Pencil colours', oilpastel: 'Pastel colours', softpastel: 'Pastel colours', collage: 'Paper colours', mosaic: 'Tile colours' };
 
   // Where to write each number: the roomiest spot of every sizeable piece of an area.
@@ -25,7 +25,7 @@ const Sheet = (() => {
   function outline({ lines, labels, elements, w, h, numbers }) {
     const wide = w > h, k = Math.min((wide ? 250 : 184) / w, (wide ? 160 : 228) / h), f = v => v.toFixed(1);
     const draw = main => lines.filter(l => l.main === main).map(l => 'M' + l.pts.map(p => f(p[0] + .5) + ' ' + f(p[1] + .5)).join('L')).join('');
-    const marks = spots(labels, elements, w, h).map(s => `<circle cx="${s.x}" cy="${s.y}" r="10"/><text x="${s.x}" y="${s.y + 4.3}">${numbers[s.el]}</text>`).join('');
+    const marks = spots(labels, elements, w, h).filter(s => numbers[s.el]).map(s => `<circle cx="${s.x}" cy="${s.y}" r="10"/><text x="${s.x}" y="${s.y + 4.3}">${numbers[s.el]}</text>`).join('');
     const box = make('div', 'drawing'); box.style.width = w * k + 'mm'; box.innerHTML = `<svg viewBox="0 0 ${w} ${h}"><path class="inner" d="${draw(false)}"/><path class="edge" d="${draw(true)}"/><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}"/>${marks}</svg>`; return box;
   }
 
@@ -35,7 +35,7 @@ const Sheet = (() => {
     if (paint) buy.set('Titanium white', { name: 'Titanium white', rgb: Lessons.TUBES['Titanium white'] }); else if (![...buy.keys()].includes('White')) buy.set('White', { name: 'White', rgb: [255, 255, 255] });
     const list = (items, cls) => make('ul', cls, ...items.map(t => make('li', '', ...[t].flat()))), figure = (src, text) => { const im = make('img'); im.src = src; im.alt = ''; return make('figure', '', im, make('figcaption', '', text)); };
     const tools = [...new Set(steps.map(s => s.tool)), SURFACE[style.id] || 'Canvas, or thick paper made for paint', ...(paint ? ['Palette, rag and scrap paper for testing colours'] : [])];
-    const colours = style.id === 'pencil' ? [] : [make('h2', '', paint ? 'Paints to buy' : COLOURS[style.id]), list([...buy.values()].map(b => [swatch(b.rgb), b.name]), 'colours')];
+    const colours = ['pencil', 'caricature'].includes(style.id) ? [] : [make('h2', '', paint ? 'Paints to buy' : COLOURS[style.id]), list([...buy.values()].map(b => [swatch(b.rgb), b.name]), 'colours')];
     const first = make('section', 'shop', make('h1', '', title), make('p', 'lead', `A paint-along sheet. Style: ${style.name}.`), make('div', 'pictures', ...(painting ? [figure(painting, 'What you are making')] : []), figure(photo, 'The original')),
       make('div', 'lists', make('div', '', ...colours), make('div', '', make('h2', '', 'Tools'), list(tools, 'kit'))));
     const second = make('section', 'trace' + (picture.w > picture.h ? ' wide' : ''), make('h2', '', 'Outline'), make('p', '', 'Copy or trace this. Each number is the step that paints the area.'), outline({ ...picture, numbers }));
