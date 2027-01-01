@@ -16,13 +16,22 @@ Anywhere else: Upload the contents of `public/` as a static site. There is no bu
 ## Saving
 When the last step is done, the painting moves into a frame on the easel, with a title you can change and a slider to compare it with the original.
 
-Save the finished picture as a PNG, or an MP4 of it being painted, hand and brush included, in 20 seconds, 30 seconds or 1 minute. The video can include the sound of painting. It is made in the browser and needs a recent Chrome, Edge or Safari.
+Save the finished picture as a PNG, or make a video of it being painted:
 
-## The hand
+- Made for YouTube (1920 × 1080) or for an Instagram Reel (1080 × 1920).
+- YouTube: a timelapse of the whole painting, or real speed. Reel: a timelapse, or close-up clips. The app picks the moments and crops them around the brush.
+- From 1 minute to 1 hour, or from 15 seconds to 3 minutes for a Reel. The slider starts at a random length.
+- It shows what is selected at the bottom right: the figure, the hand or neither. The sound of painting is optional.
+
+The video is made in the browser and needs a recent Chrome, Edge or Safari. Making it can take longer than the video lasts, so keep the page open.
+
+## The painter
+Choose who paints on the home page: Van Gogh or Sahil. Switch between Figure, Hand and None at the bottom right. Hand is the default.
+
 - A 3D hand holds the tool. Brushes, pencils, pens, pastels and tweezers rest in the web of the thumb, the palette knife is held from above, and scissors go around thumb and fingers. The tools are 3D too.
 - The arm has an elbow that bends as the hand moves.
-- You see the painter himself from behind: Van Gogh in his straw hat and blue coat, with a palette. The picture stays whole and still while he paints.
-- "Close-ups while painting" in the menu, off at first, films it like a painting video: the camera cuts between the whole picture and closer crops, and slides along with the hand. The arm then comes in from the nearest side. "Reduce motion" in the system keeps the picture still. A pause and the end of a video always show the whole picture.
+- Figure: you see the painter from behind, as large as he would be in front of a real picture, so his legs go past the lower edge. He steps, leans and crouches to reach the brush, so his arm never gets longer. The picture stays whole and still.
+- Hand: the picture lies on a table and you look down on it. The painter stands at its edge, leans over it, and changes sides when the brush is out of reach.
 - The tool leans with each stroke, the wrist follows a little later, and the fingers bend so they stay on the tool.
 - It needs WebGL 2. Without it, the picture is painted without a hand.
 
@@ -73,7 +82,7 @@ Every area is painted in the same layers, so anyone can follow: one flat colour 
       js/caricature.js      exaggerates faces and draws the outlines
       js/landmarks.js       finds 478 points on each face, for the caricature
       js/palette.js         enriches the colours of photos, and picks page colours
-      js/video.js           makes the MP4 of the painting being painted
+      js/video.js           makes the YouTube video or Reel
       js/sound.js           the sound of each tool, live and in the video
       js/lessons.js         tips and colour mixes
       js/sheet.js           the printable paint-along sheet
@@ -81,12 +90,12 @@ Every area is painted in the same layers, so anyone can follow: one flat colour 
       js/gallery.js         the carousel, with ready-made steps
       js/tools.js           which tool each step uses, how large it is and how it sounds
       js/hand.js            how the hand holds each tool and moves with it
-      js/shots.js           the camera: the whole picture and closer crops
+      js/figure.js          the painter: where he stands and how he moves
       js/skeleton.js        the joints of the hand, and fingers that reach for the tool
-      js/shapes.js          the 3D shapes of the tools, the sleeve and the painter
-      js/render.js          draws the hand and tools with WebGL
+      js/shapes.js          the 3D shapes of the tools, the palette and the sleeve
+      js/render.js          draws the painter, hand and tools with WebGL
       assets/               gallery, fonts and style thumbnails
-      models/               object, depth, face, face point and hand models
+      models/               object, depth, face, face point, hand and people models
       vendor/               Transformers.js, ONNX Runtime, MediaPipe and mp4-muxer
 
 ## Credits
@@ -95,4 +104,5 @@ Every area is painted in the same layers, so anyone can follow: one flat colour 
 - YuNet face detection by Shiqi Yu et al. (MIT), from OpenCV Zoo
 - MediaPipe Tasks Vision, its Face Landmarker model and average face, by Google (Apache-2.0). Changed here: the average face is stored as JSON.
 - Hand model from WebXR Input Profiles, © 2019 Amazon (MIT)
+- Painters from MakeHuman and its community (CC0), see `public/models/people/README.md`
 - Transformers.js (Apache-2.0), ONNX Runtime Web (MIT), mp4-muxer by Vanilagy (MIT), Bricolage Grotesque and Figtree fonts (OFL)

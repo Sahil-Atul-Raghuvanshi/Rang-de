@@ -1,8 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id), cv = $('paint'), ctx = cv.getContext('2d', { willReadFrequently: true });
-  const wet = $('wet'), wetCtx = wet.getContext('2d'); let damp = false, held = {}, hand = {}, eye = {}; const painter = Hand.mount($('brush')); // the stroke that is being made lies on its own layer until it is finished
+  const wet = $('wet'), wetCtx = wet.getContext('2d'); let damp = false, held = {}, hand = {}; const painter = Hand.mount($('brush')); // the stroke that is being made lies on its own layer until it is finished
   const PACE = [180, 90, 45, 20, 8];
-  let scene, base, length = 1, funny = .5, trying = false, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
+  let who = 'hand', person = 'gogh', scene, base, length = 1, funny = .5, trying = false, style = Styles.get('gogh'), steps = [], snaps = [], cur = 0, ops = [], pos = 0, batch = 0, playing = false, raf = 0, last = 0, budget = 0, job = 0, ratio = 1.5, jumping = false, tint;
 
   // ---------- recognition models ----------
   let waitText = null;
@@ -177,9 +177,9 @@
   }
   const ahead = count => Array.from({ length: 12 }, (_, i) => ops[pos + Math.round(count * (i + 1) / 12)]).filter(Boolean).map(op => Painter.tip(op, .5)); // where the tip is during the next strokes
   function moveBrush(op, f, dt) { // the tip follows the stroke, and the tool is as big as the stroke is wide
-    const p = Painter.tip(op, f), b = $('brush'), sc = $('frame').clientWidth / scene.W; const fit = Tools.fit(style, steps[cur].kind, Painter.width(op) * sc, held.name); if (fit.name === held.name) fit.scale = held.scale + (fit.scale - held.scale) * .5; held = fit; if (!painter.ready()) return;
-    const now = { x: p[0] * sc, y: p[1] * sc, w: scene.W * sc, h: scene.H * sc, dt, tool: fit.name, scale: fit.scale }, s = steps[cur], soon = ops.length / (s.secs / s.batches.length) * length / PACE[$('speed').value] * 2.5, shot = Shots.film(eye, { ...now, step: cur, ahead: () => ahead(soon).map(p => [p[0] * sc, p[1] * sc]), still: !$('closeups').checked }); $('board').classList.add('near'); $('board').style.transform = `matrix(${shot.m})`;
-    painter.show(hand, now, shot, op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255))); b.classList.add('on');
+    const p = Painter.tip(op, f), b = $('brush'), sc = $('frame').clientWidth / scene.W; const fit = Tools.fit(style, steps[cur].kind, Painter.width(op) * sc, held.name); if (fit.name === held.name) fit.scale = held.scale + (fit.scale - held.scale) * .5; held = fit; if (!painter.ready() || who === 'none') return b.classList.remove('on');
+    const now = { x: p[0] * sc, y: p[1] * sc, w: scene.W * sc, h: scene.H * sc, dt, tool: fit.name, scale: fit.scale }, s = steps[cur], soon = ops.length / (s.secs / s.batches.length) * length / PACE[$('speed').value] * 2.5; Object.assign(now, { figure: who === 'figure', person, ahead: () => ahead(soon).map(p => [p[0] * sc, p[1] * sc]) });
+    painter.show(hand, now, op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255))); b.classList.add('on');
   }
   // ---------- the ending ----------
   function finale() { showPhoto(false); Finale.show({ canvas: cv, photo: $('peek').src, title: base.title, style: style.name, steps: steps.length }); }
@@ -202,8 +202,7 @@
     if (allDone()) enter(0); else if (stepDone()) enter(cur + 1);
     playing = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); controls();
   }
-  function stop() { playing = false; dryUp(); eye = {}; $('board').classList.remove('near'); $('board').style.transform = 'none'; // a pause shows the whole picture
-    cancelAnimationFrame(raf); $('brush').classList.remove('on'); if (steps.length) controls(); }
+  function stop() { playing = false; dryUp();  cancelAnimationFrame(raf); $('brush').classList.remove('on'); if (steps.length) controls(); }
   function controls() { label('play', playing ? 'Pause' : allDone() ? 'Paint again' : stepDone() ? 'Continue' : 'Paint'); $('play').dataset.on = playing; $('back').disabled = cur === 0 && pos === 0; $('next').setAttribute('aria-label', allDone() ? 'See it framed' : 'Next'); }
   function showPhoto(on) { $('peek').hidden = !on; $('look').setAttribute('aria-pressed', on); label('look', on ? 'See painting' : 'See original'); }
 
@@ -224,6 +223,14 @@
   };
   level.onchange = () => { if (!base || !style.funny || document.body.dataset.state !== 'ready') return; funny = level.value / 100; const my = ++job; jumping = false; trying = false; stop(); busy('Exaggerating it'); setTimeout(() => my === job && setStyle(), 40); };
 
+  // Who is seen painting: the whole figure, only a hand, or nobody. The choice is remembered.
+  try { who = localStorage.getItem('rangde-view') || who; } catch { /* storage is blocked, so the choice lasts for this visit */ }
+  for (const r of document.querySelectorAll('#who input')) { r.checked = r.value === who; r.onchange = () => { who = r.value; hand = {}; if (who === 'none') $('brush').classList.remove('on'); try { localStorage.setItem('rangde-view', who); } catch { /* as above */ } }; }
+
+  // Whose body paints. The choice is made on the first page, and remembered.
+  try { const p = localStorage.getItem('rangde-person'); if (Figure.PEOPLE.includes(p)) person = p; } catch { /* as above */ }
+  for (const r of document.querySelectorAll('#person input')) { r.checked = r.value === person; r.onchange = () => { person = r.value; hand = {}; try { localStorage.setItem('rangde-person', person); } catch { /* as above */ } }; }
+
   // ---------- controls ----------
   const menus = [...document.querySelectorAll('.drop')], shut = but => menus.forEach(m => m !== but && (m.open = false));
   addEventListener('click', e => shut(menus.find(m => m.contains(e.target) && !e.target.closest('#steps button, #look'))));
@@ -235,39 +242,68 @@
   $('look').onclick = () => { const on = $('peek').hidden; if (on) stop(); showPhoto(on); };
   $('name').oninput = e => { const s = steps[cur]; if (s.el) s.label.textContent = s.name = e.target.value.trim() || 'Untitled'; if (s.el) { s.el.name = s.el.source.name = s.name; s.el.source.renamed = true; } };
   $('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-  const give = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+  const give = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 600000); };
   let filming = false, cancelled = false;
   const saving = on => { filming = on; $('saveOptions').hidden = on; $('filming').hidden = !on; };
-  $('save').onclick = () => { if (jumping) return; stop(); $('filmSound').checked = Sound.on; $('saver').showModal(); };
+  $('save').onclick = () => { if (jumping) return; stop(); $('filmSound').checked = Sound.on; surprise(); $('saver').showModal(); };
   const hear = on => { $('sound').dataset.on = on; $('sound').setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }; hear(Sound.on);
   $('sound').onclick = () => { Sound.set(!Sound.on); hear(Sound.on); };
   $('savePicture').onclick = () => cv.toBlob(b => { give(b, `rang-de-${style.id}.png`); $('saver').close(); });
-  document.querySelectorAll('[data-film]').forEach(b => b.onclick = () => film(+b.dataset.film));
+  // The video: what it is for, how it looks and how long it is. It starts with a length of its own choice.
+  const picked = name => document.querySelector(`input[name=${name}]:checked`).value, clock = s => s < 60 ? `${s} seconds` : s < 3600 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}` : '1 hour'; let pace = 22; try { pace = +localStorage.getItem('rangde-pace') || pace; } catch { /* as above */ } // pace: frames this device makes in a second
+  const reel = () => picked('shape') === 'reel', span = () => reel() ? [15, 180, 5] : [60, 3600, 30];
+  function surprise() { const [a, b, by] = span(), from = Math.max(60, a); $('filmLength').min = a; $('filmLength').max = b; $('filmLength').step = by; $('filmLength').value = from + Math.round(Math.random() * (b - from) / by) * by; options(); }
+  function options() { const s = +$('filmLength').value, mb = Film.size(s, $('filmSound').checked) / 1e6, wait = Math.max(1, Math.round(s * Film.FPS / pace / 60)); $('looks').dataset.shape = picked('shape'); if (reel() ? picked('look') === 'real' : picked('look') === 'clips') document.querySelector('input[name=look][value=lapse]').checked = true;
+    $('filmTime').textContent = clock(s); $('filmLength').setAttribute('aria-valuetext', clock(s)); $('lookTip').textContent = { lapse: 'The whole painting from blank page to last highlight, sped up to fit.', real: 'The brush moves at the pace of a real hand. A video shorter than the work skips ahead between parts.', clips: 'Close-ups of the best moments, cut and cropped for you, with the finished painting at the end.' }[picked('look')];
+    $('filmInfo').textContent = `${reel() ? '1080 × 1920' : '1920 × 1080'}, ${who === 'none' ? 'only the painting' : who === 'hand' ? 'seen from above' : 'with the figure'}. About ${mb < 950 ? Math.round(mb / 5) * 5 + ' MB' : (mb / 1000).toFixed(1) + ' GB'}, and ${wait} min to make. Keep this page open.`; }
+  document.querySelectorAll('input[name=shape]').forEach(i => i.onchange = surprise); document.querySelectorAll('input[name=look], #filmSound').forEach(i => i.addEventListener('change', options)); $('filmLength').oninput = options;
+  $('filmMake').onclick = () => film(+$('filmLength').value, picked('shape'), picked('look'));
   $('filmStop').onclick = () => cancelled = true;
   $('saver').addEventListener('close', () => cancelled = true); $('saver').onclick = e => { if (e.target === $('saver') && !filming) $('saver').close(); };
-  // Paint everything again from the blank page, and hand each moment to the film. Longer steps get more of the time.
-  async function film(seconds) {
-    const my = job; cancelled = false; jumping = true; saving(true); $('filmBar').value = 0; $('filmText').textContent = 'Starting the video';
+  // The film is a list of shots. from: where in the work it starts, 0 to 1. frames: how long it is. pace: marks in a second, or none to spread the work evenly up to `to`. close: cropped around the brush.
+  function shots(look, frames) {
+    if (look === 'lapse') return [{ from: 0, to: 1, frames }]; const all = steps.reduce((t, s) => t + s.secs, 0), parts = []; let at = 0;
+    steps.forEach((s, i) => { const big = s.el ? (s.el.focus ? 3 : 0) + s.el.area : 2; s.batches.forEach((_, b) => { const one = s.secs / s.batches.length / all; parts.push({ from: at, one, big, last: i === steps.length - 1 && b === s.batches.length - 1, key: s.layers ? s.layers[b] : s.kind }); at += one; }); });
+    const length = (look === 'clips' ? 5 : 14) * Film.FPS, count = Math.max(4, Math.round(frames / length)), list = [];
+    if (look === 'clips') { // the same number of moments from each stage: outline, flat colour, shading, light, blending, details, highlights
+      const stages = [...new Set(parts.map(p => p.key))].map(k => parts.filter(p => p.key === k).sort((a, b) => b.big - a.big)); for (let n = 0; list.length < count; n++) { const open = stages.filter(s => s.length); if (!open.length) break; for (const s of open) if (list.length < count) s[n % s.length].used = (s[n % s.length].used || 0) + 1, list.push({ part: s[n % s.length], turn: s[n % s.length].used }); }
+      for (const l of list) l.from = l.part.from + l.part.one * Math.min(.9, .12 + .74 * (l.turn - 1) / l.part.used); }
+    else for (let i = 0; i < count; i++) list.push({ from: i / count });
+    list.sort((a, b) => a.from - b.from); return list.map((l, i) => ({ from: l.from, pace: look === 'clips' ? 7 : 2.4, close: look === 'clips', frames: Math.round(frames * (i + 1) / list.length) - Math.round(frames * i / list.length) }));
+  }
+  const reach = (box, op) => { if (!op.pts) return null; const r = Painter.width(op) * 1.3 + 14; for (const [x, y] of op.pts) { box[0] = Math.min(box[0], x - r); box[1] = Math.min(box[1], y - r); box[2] = Math.max(box[2], x + r); box[3] = Math.max(box[3], y + r); } return box; };
+  // Paint everything again from the blank page, and hand each moment to the film.
+  async function film(seconds, shape, look) {
+    const my = job, started = performance.now(); cancelled = false; jumping = true; saving(true); $('filmBar').value = 0; $('filmText').textContent = 'Starting the video'; const halt = () => cancelled || my !== job;
     try {
-      const blob = await Film.make({ source: cv, over: wet, seconds, sound: $('filmSound').checked, still: !$('closeups').checked, stopped: () => cancelled || my !== job, progress: v => { $('filmBar').value = v; $('filmText').textContent = `Making your video: ${Math.round(v * 100)}%`; },
+      const file = await Film.make({ source: cv, over: wet, shape, seconds, sound: $('filmSound').checked, who, person, stopped: halt, progress: v => { const left = (performance.now() - started) / 1000 * (1 - v) / Math.max(v, .001); $('filmBar').value = v; $('filmText').textContent = `Making your video: ${Math.floor(v * 100)}%${v > .02 && left > 45 ? `, about ${Math.ceil(left / 60)} min left` : ''}`; },
         play: async (frame, frames) => {
-          const all = steps.reduce((t, s) => t + s.secs, 0); let due = 0, shot = 0;
-          for (let i = 0; i < steps.length; i++) { enter(i); const s = steps[i];
-            for (;;) {
-              due += frames * s.secs / all / s.batches.length; if (!ops.length && batch < s.batches.length - 1) { turn(); continue; } const from = shot; let spent = 0; const end = i === steps.length - 1 && batch === s.batches.length - 1 ? frames : Math.min(frames, Math.round(due)), count = end - from;
-              for (; shot < end; shot++) { const goal = ops.length * (shot - from + 1) / count; while (pos < ops.length && (spent < goal - 1e-6 || shot === end - 1)) { const op = ops[pos]; if (shot < end - 1 && spent + Painter.share(ops, op) > goal) break; pos++; spent += Painter.share(ops, op); Painter.draw(ctx, op, style); }
-                const op = ops[pos] || ops[ops.length - 1], f = ops[pos] ? Vision.clamp((goal - spent) / Painter.share(ops, op), 0, 1) : 1; grow(ops[pos], f);
-                await frame(op && { point: Painter.tip(op, f), width: Painter.width(op), style, kind: s.kind, step: i, ahead: () => ahead(ops.length / count * 60), sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); }
-              dryUp();
-              while (pos < ops.length) Painter.draw(ctx, ops[pos++], style); // a very short part gets no frame of its own
-              if (batch >= s.batches.length - 1) break; turn();
+          const all = steps.reduce((t, s) => t + s.secs, 0); let start = 0, spent = 0, dirty = null, busySince = performance.now(); enter(0);
+          const one = () => steps[cur].secs / steps[cur].batches.length / all, left = () => pos < ops.length, full = () => ops.length || 1, done = () => start + one() * Math.min(1, left() ? spent / full() : 1);
+          const mark = op => { Painter.draw(ctx, op, style); pos++; spent += Painter.share(ops, op); dirty &&= reach(dirty, op); };
+          async function on() { start += one(); spent = 0; dirty = null; if (batch < steps[cur].batches.length - 1) return turn(), true; steps[cur].btn.style.setProperty('--p', 1); snaps[cur + 1] ??= ctx.getImageData(0, 0, scene.W, scene.H); if (cur === steps.length - 1) return false; enter(cur + 1); return true; }
+          const breath = async () => { if (performance.now() - busySince > 80) { await new Promise(r => setTimeout(r)); busySince = performance.now(); if (halt()) throw Object.assign(new Error('Stopped'), { name: 'AbortError' }); } };
+          async function skip(goal) { dryUp(); while (start + one() <= goal + 1e-9) { while (left()) { mark(ops[pos]); await breath(); } if (!await on()) return; } const to = (goal - start) / one() * full(); while (left() && spent < to) { mark(ops[pos]); await breath(); } }
+          for (const shot of shots(look, frames)) {
+            if (shot.from > done()) { dirty = null; await skip(shot.from); } while (!left()) if (!await on()) break; const begin = done(); let crop = null;
+            if (shot.close) { // The crop stands still, where most of the coming marks are. Those marks are painted first, so the brush stays in the picture.
+              const W = scene.W, H = scene.H, h = Math.min(H * (W > H ? .74 : .56), W * 16 / 9), w = h * 9 / 16, soon = ops.slice(pos, pos + 2500), ends = soon.map(o => [Painter.tip(o, 0), Painter.tip(o, 1)]), want = shot.pace * shot.frames / Film.FPS;
+              const inside = ([x, y]) => ends.map(e => e.every(p => p[0] > x + w * .12 && p[0] < x + w * .88 && p[1] > y + h * .2 && p[1] < y + h * .8)); let best = -1, kept = [];
+              for (let i = 0; i < ends.length; i += Math.ceil(ends.length / 90)) { const c = [Vision.clamp(ends[i][0][0] - w / 2, 0, W - w), Vision.clamp(ends[i][0][1] - h / 2, 0, H - h)], q = inside(c), n = Math.min(want * 1.3, q.reduce((t, v) => t + v, 0)); if (n > best) { best = n; kept = q; crop = [...c, w, h]; } }
+              const first = soon.filter((_, i) => kept[i]), even = ops.effort; if (first.length) { ops = [...ops.slice(0, pos), ...first, ...soon.filter((_, i) => !kept[i]), ...ops.slice(pos + soon.length)]; ops.effort = even; shot.pace = Math.min(shot.pace, Math.max(1.2, first.reduce((t, o) => t + Painter.share(ops, o), 0) / (shot.frames / Film.FPS))); } }
+            for (let i = 0; i < shot.frames; i++) {
+              let f = 0, last = null; if (shot.pace) { let more = shot.pace / Film.FPS + (shot.rest || 0); while (left() && more >= Painter.share(ops, ops[pos])) { more -= Painter.share(ops, ops[pos]); last = ops[pos]; mark(last); if (!left() && !await on()) break; } shot.rest = more; f = left() ? Vision.clamp(more / Painter.share(ops, ops[pos]), 0, 1) : 1; }
+              else { const goal = begin + (shot.to - begin) * (i + 1) / shot.frames; while (start + one() <= goal + 1e-9) { while (left()) { last = ops[pos]; mark(last); await breath(); } if (!await on()) break; } const to = (goal - start) / one() * full(); while (left() && spent + Painter.share(ops, ops[pos]) <= to) { last = ops[pos]; mark(last); await breath(); } f = left() ? Vision.clamp((to - spent) / Painter.share(ops, ops[pos]), 0, 1) : 1; }
+              const op = ops[pos] || last || ops[ops.length - 1]; grow(ops[pos], f); const s = steps[cur], speed = shot.pace ? shot.pace * 2 : (shot.to - begin) / shot.frames * 60 / one() * full();
+              await frame(op && { crop, dirty: dirty && dirty[2] > dirty[0] ? dirty : dirty ? [] : null, point: Painter.tip(op, f), width: Painter.width(op), style, kind: s.kind, ahead: () => ahead(speed), sound: Tools.sound(style, s.kind), colour: op.pencil ? [91, 86, 99] : op.c.map(v => Vision.clamp(v, 0, 255)) }); dirty = [1e9, 1e9, -1e9, -1e9]; busySince = performance.now();
             }
-            s.btn.style.setProperty('--p', 1); snaps[i + 1] ??= ctx.getImageData(0, 0, scene.W, scene.H);
           }
+          dirty = null; await skip(2); dryUp();
         } });
-      give(blob, `rang-de-${style.id}-${seconds}s.mp4`); saving(false); $('saver').close(); toast('Your video is saved in your downloads.');
+      pace = seconds * Film.FPS / ((performance.now() - started) / 1000); try { localStorage.setItem('rangde-pace', pace.toFixed(1)); } catch { /* as above */ }
+      give(file, `rang-de-${style.id}-${shape}.mp4`); saving(false); $('saver').close(); toast('Your video is saved in your downloads.');
     } catch (e) {
-      if (e.name !== 'AbortError') { console.error(e); $('saver').close(); toast(e.name === 'NoEncoder' ? "This browser can't make videos. Try the latest Chrome, Edge or Safari." : "The video couldn't be made. Please try again, or choose a shorter one."); }
+      if (e.name !== 'AbortError') { console.error(e); $('saver').close(); toast(e.name === 'NoEncoder' ? "This browser can't make videos of this size. Try the latest Chrome, Edge or Safari." : e.name === 'NoSpace' ? 'There is not enough free space for this video. Choose a shorter one.' : "The video couldn't be made. Please try again, or choose a shorter one."); }
     } finally { saving(false); if (my === job) { jumping = false; if (document.body.dataset.state === 'done') finished(); controls(); } }
   }
   $('new').onclick = () => $('source').showModal();
